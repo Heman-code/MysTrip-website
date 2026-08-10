@@ -7,11 +7,19 @@
 // Encoding is source-aware:
 //  - PNG sources use true lossless WebP. PNGs are themselves lossless, so
 //    this is a strict quality win — same pixels, ~25-30% smaller.
-//  - JPEG sources use lossy WebP at quality 100. JPEG is already a lossy
-//    format; re-encoding it losslessly just preserves (and inflates) its
-//    compression artifacts at a much larger file size. Quality-100 WebP is
-//    visually indistinguishable from the source JPEG while actually being
-//    smaller, which is the point of this conversion.
+//  - JPEG sources use lossy WebP at quality 85. Quality 85 is visually
+//    indistinguishable from the source JPEG at normal viewing distance
+//    while being dramatically smaller than quality 100 (which — for a
+//    lossy source — mostly just preserves compression artifacts at a
+//    much larger file size).
+//
+// Every image is also downsized to fit within MAX_EDGE on its longest side.
+// next.config.ts caps `deviceSizes` at 1920 — nothing on this site is ever
+// requested wider than that — so keeping full camera-resolution originals
+// (e.g. a 5712x4284 JPEG straight off a phone) on disk only bloats the repo
+// and slows the image optimizer's first (cold-cache) transform per size
+// bucket. withoutEnlargement guards small assets (icons, logos) from being
+// upscaled.
 //
 // app/icon.png and app/apple-icon.png are intentionally untouched: Next.js's
 // file-convention icons only support .ico/.jpg/.jpeg/.png/.svg, not .webp.
@@ -23,6 +31,7 @@ import sharp from "sharp";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const SOURCE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
+const MAX_EDGE = 1920;
 
 function walk(dir, files = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -45,7 +54,8 @@ const results = await Promise.all(
     const isPng = path.extname(src).toLowerCase() === ".png";
     const dest = src.replace(/\.(png|jpe?g)$/i, ".webp");
     await sharp(src)
-      .webp(isPng ? { lossless: true } : { quality: 100 })
+      .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
+      .webp(isPng ? { lossless: true } : { quality: 85 })
       .toFile(dest);
     fs.unlinkSync(src);
     return path.relative(PUBLIC_DIR, src);
