@@ -65,6 +65,7 @@ export default function Navbar() {
                 alt="MysTrip"
                 width={259}
                 height={259}
+                priority
                 className="absolute -top-[87px] -left-11 w-[202px] h-[202px] max-w-none transition-opacity duration-200 group-hover:opacity-80 sm:-top-[111px] sm:-left-14 sm:w-[259px] sm:h-[259px]"
               />
             </div>

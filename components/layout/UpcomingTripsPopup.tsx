@@ -25,11 +25,15 @@ export default function UpcomingTripsPopup({ trips }: { trips: TripCardData[] })
     if (!ALLOWED_PATHS.includes(pathname)) return;
     if (sessionStorage.getItem(SESSION_KEY)) return;
 
+    // 3.5s, not ~1s: this modal renders its own copies of the same cover
+    // photos the trip grid below the fold already requests. Firing early
+    // makes those fetches compete with the hero image/fonts/JS for
+    // bandwidth right in the LCP-critical window on slow mobile connections.
     const timer = setTimeout(() => {
       setVisible(true);
       sessionStorage.setItem(SESSION_KEY, "1");
       trackEvent("popup_shown", { trip_count: trips.length, path: pathname });
-    }, 900);
+    }, 3500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -73,7 +77,7 @@ export default function UpcomingTripsPopup({ trips }: { trips: TripCardData[] })
           >
             Your next adventure is calling
           </h2>
-          <p className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.4)" }}>
+          <p className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.55)" }}>
             Here&apos;s what&apos;s coming up next for the tribe.
           </p>
         </div>
