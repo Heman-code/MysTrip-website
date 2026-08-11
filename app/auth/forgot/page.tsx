@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
               </button>
             </form>
 
-            <p className="mt-8 text-sm text-white/30 text-center">
+            <p className="mt-8 text-sm text-white/55 text-center">
               Remembered it?{" "}
               <Link href="/auth/login" className="text-white/60 hover:text-white font-semibold transition-colors">
                 Log in →

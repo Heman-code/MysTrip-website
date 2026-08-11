@@ -79,12 +79,12 @@ function ReviewCard({ name, college, text, rating, trip, batch, initial, delay }
           </div>
           <div className="min-w-0">
             <p className="font-bold text-white text-sm truncate">{name}</p>
-            <p className="text-xs mt-0.5 truncate" style={{ color: "rgba(255,255,255,0.45)" }}>{college}</p>
+            <p className="text-xs mt-0.5 truncate" style={{ color: "rgba(255,255,255,0.55)" }}>{college}</p>
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 mt-3 pt-3 border-t" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
           <span className="text-xs font-semibold truncate" style={{ color: "#FFB001" }}>{trip}</span>
-          <span className="text-xs flex-shrink-0" style={{ color: "rgba(255,255,255,0.35)" }}>{batch}</span>
+          <span className="text-xs flex-shrink-0" style={{ color: "rgba(255,255,255,0.55)" }}>{batch}</span>
         </div>
       </div>
     </div>
@@ -146,7 +146,7 @@ export default function TestimonialsSection() {
           ))}
         </div>
 
-        <p className="text-center text-xs sm:text-sm mt-6 sm:mt-10" style={{ color: "rgba(255,255,255,0.2)" }}>
+        <p className="text-center text-xs sm:text-sm mt-6 sm:mt-10" style={{ color: "rgba(255,255,255,0.55)" }}>
           Real verified reviews dropping after our July trips. Stay tuned.
         </p>
       </div>

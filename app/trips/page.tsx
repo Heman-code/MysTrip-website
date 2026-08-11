@@ -59,7 +59,7 @@ export default async function TripsPage() {
             ].map((s) => (
               <div key={s.label}>
                 <p className="text-xl sm:text-3xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>{s.num}</p>
-                <p className="text-[10px] mt-0.5 text-white/35 uppercase tracking-wide">{s.label}</p>
+                <p className="text-[10px] mt-0.5 text-white/55 uppercase tracking-wide">{s.label}</p>
               </div>
             ))}
           </div>

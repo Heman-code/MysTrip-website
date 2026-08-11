@@ -342,7 +342,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
             <p className="text-xs text-white/40">Amount</p>
             {appliedCoupon || appliedAmbassador ? (
               <>
-                <p className="text-xs text-white/30 line-through">{formatCurrency(trip.basePrice)}</p>
+                <p className="text-xs text-white/55 line-through">{formatCurrency(trip.basePrice)}</p>
                 <p className="text-lg font-bold" style={{ color: "#10b981" }}>
                   {formatCurrency(
                     appliedCoupon
@@ -692,7 +692,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
               )}
             </button>
 
-            <p className="flex items-start gap-2 text-xs text-white/30 leading-relaxed pt-1">
+            <p className="flex items-start gap-2 text-xs text-white/55 leading-relaxed pt-1">
               <ShieldCheck size={14} className="flex-shrink-0 mt-0.5" />
               Your seat is confirmed after we manually verify the payment — usually within 24 hours.
             </p>

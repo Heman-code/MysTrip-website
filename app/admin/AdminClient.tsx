@@ -374,7 +374,7 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
                 style={
                   i === activeTab
                     ? { background: "#FF6016", color: "#fff" }
-                    : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.45)" }
+                    : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.55)" }
                 }
               >
                 {tab}

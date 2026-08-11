@@ -384,7 +384,7 @@ export default function AboutPage() {
             {stats.map((s) => (
               <div key={s.label}>
                 <p className="text-2xl sm:text-3xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>{s.num}</p>
-                <p className="text-xs sm:text-sm mt-1" style={{ color: "rgba(255,255,255,0.4)" }}>{s.label}</p>
+                <p className="text-xs sm:text-sm mt-1" style={{ color: "rgba(255,255,255,0.55)" }}>{s.label}</p>
               </div>
             ))}
           </div>

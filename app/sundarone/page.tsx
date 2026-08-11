@@ -173,7 +173,7 @@ export default async function SundaronePage() {
               Your hostel, your community, your adventures —
               trips planned around your semester and your people.
             </p>
-            <p className="text-[10px] sm:text-xs mb-6 sm:mb-10" style={{ color: "rgba(255,255,255,0.25)" }}>
+            <p className="text-[10px] sm:text-xs mb-6 sm:mb-10" style={{ color: "rgba(255,255,255,0.55)" }}>
               Travel managed by MysTrip · Dahmi Kalan, Jaipur 303007
             </p>
 
@@ -208,7 +208,7 @@ export default async function SundaronePage() {
               ].map((s) => (
                 <div key={s.label} className="flex items-baseline gap-1.5 flex-shrink-0">
                   <span className="text-xs sm:text-sm font-bold whitespace-nowrap" style={{ color: "#FF6016", fontFamily: "'Clash Display', sans-serif" }}>{s.num}</span>
-                  <span className="text-[10px] sm:text-xs whitespace-nowrap" style={{ color: "rgba(255,255,255,0.3)" }}>{s.label}</span>
+                  <span className="text-[10px] sm:text-xs whitespace-nowrap" style={{ color: "rgba(255,255,255,0.55)" }}>{s.label}</span>
                 </div>
               ))}
             </div>
@@ -385,7 +385,7 @@ export default async function SundaronePage() {
             style={{ fontFamily: "'Clash Display', sans-serif" }}>
             Your tribe is waiting.
           </h2>
-          <p className="text-sm sm:text-base mb-6 sm:mb-10" style={{ color: "rgba(255,255,255,0.45)", lineHeight: "1.7" }}>
+          <p className="text-sm sm:text-base mb-6 sm:mb-10" style={{ color: "rgba(255,255,255,0.55)", lineHeight: "1.7" }}>
             Join Sundarone Tribe and get first access to every trip this semester.
             No drama, just trips.
           </p>
@@ -405,7 +405,7 @@ export default async function SundaronePage() {
               Browse Trips
             </Link>
           </div>
-          <p className="text-xs mt-8" style={{ color: "rgba(255,255,255,0.15)" }}>
+          <p className="text-xs mt-8" style={{ color: "rgba(255,255,255,0.55)" }}>
             Travel managed by MysTrip
           </p>
         </div>

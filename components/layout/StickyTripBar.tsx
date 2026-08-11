@@ -72,14 +72,14 @@ export default function StickyTripBar({ trip }: { trip: TripCardData | null }) {
         </span>
         <p className="flex-1 min-w-0 text-xs sm:text-sm font-semibold truncate">
           {trip.title}
-          <span className="font-normal hidden sm:inline" style={{ color: "rgba(255,255,255,0.4)" }}>
+          <span className="font-normal hidden sm:inline" style={{ color: "rgba(255,255,255,0.55)" }}>
             {" "}· {trip.destination}
           </span>
         </p>
         <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap flex-shrink-0" style={{ color: seatsLeft <= 5 ? "#ef4444" : "#FFB001" }}>
           {seatsLeft} spot{seatsLeft === 1 ? "" : "s"} left
         </span>
-        <span className="hidden xs:inline text-[10px] sm:text-xs whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.4)" }}>
+        <span className="hidden xs:inline text-[10px] sm:text-xs whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.55)" }}>
           · {days <= 0 ? "Today" : `${days}d left`}
         </span>
         <Link

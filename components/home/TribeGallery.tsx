@@ -53,7 +53,7 @@ export default function TribeGallery() {
               <br />
               <span style={{ color: "#FF6016" }}>This is your future.</span>
             </h2>
-            <p className="text-sm sm:text-base leading-relaxed lg:mb-1 max-w-xs" style={{ color: "rgba(255,255,255,0.4)" }}>
+            <p className="text-sm sm:text-base leading-relaxed lg:mb-1 max-w-xs" style={{ color: "rgba(255,255,255,0.55)" }}>
               Every photo is from a real MysTrip experience.
               Real students. Real moments. No filters on the memories.
             </p>
@@ -69,7 +69,7 @@ export default function TribeGallery() {
 
         {/* Bottom strip */}
         <div className="mt-6 sm:mt-10 text-center">
-          <p className="text-xs sm:text-sm" style={{ color: "rgba(255,255,255,0.25)" }}>
+          <p className="text-xs sm:text-sm" style={{ color: "rgba(255,255,255,0.55)" }}>
             Kedarkantha · Jaisalmer · Udaipur · Saan Valley · Ban ki Ghati · Women&apos;s Day Trek · and 11 more
           </p>
         </div>

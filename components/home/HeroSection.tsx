@@ -159,7 +159,7 @@ export default function HeroSection() {
             ].map((s) => (
               <div key={s.label}>
                 <p className="text-xl sm:text-2xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>{s.num}</p>
-                <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.4)" }}>{s.label}</p>
+                <p className="text-[10px] sm:text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.55)" }}>{s.label}</p>
               </div>
             ))}
           </div>
@@ -193,7 +193,7 @@ export default function HeroSection() {
           <div className="flex items-center w-max hero-marquee">
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-5 sm:gap-8 pr-5 sm:pr-8 flex-shrink-0" aria-hidden={dup === 1}>
-                <span className="text-[9px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.25)" }}>Recognised by</span>
+                <span className="text-[9px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.55)" }}>Recognised by</span>
                 {["AIC-MUJ", "Sundarone Hostels", "Travel & Tourism Awards 2026"].map((org) => (
                   <span key={org} className="text-[11px] sm:text-sm font-semibold whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.5)" }}>{org}</span>
                 ))}
@@ -206,8 +206,8 @@ export default function HeroSection() {
       {/* Scroll cue */}
       <div className="absolute bottom-[4.5rem] left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-1.5"
         style={{ animation: "scrollBounce 2.2s ease-in-out infinite" }}>
-        <span className="text-[10px] tracking-[0.2em] uppercase" style={{ color: "rgba(255,255,255,0.3)" }}>Scroll</span>
-        <ChevronDown size={14} style={{ color: "rgba(255,255,255,0.3)" }} />
+        <span className="text-[10px] tracking-[0.2em] uppercase" style={{ color: "rgba(255,255,255,0.55)" }}>Scroll</span>
+        <ChevronDown size={14} style={{ color: "rgba(255,255,255,0.55)" }} />
       </div>
 
       <style>{`

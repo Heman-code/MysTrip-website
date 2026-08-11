@@ -44,7 +44,7 @@ export default function SundaroneBanner() {
             >
               Official Travel Partner
             </span>
-            <span className="text-[10px] sm:text-xs font-medium" style={{ color: "rgba(255,255,255,0.25)" }}>
+            <span className="text-[10px] sm:text-xs font-medium" style={{ color: "rgba(255,255,255,0.55)" }}>
               Sundarone Tribe · by MysTrip
             </span>
           </div>
@@ -60,7 +60,7 @@ export default function SundaroneBanner() {
                 <span style={{ color: "#FF7800" }}>Your tribe is waiting.</span>
               </h2>
 
-              <p className="mt-3 sm:mt-5 text-xs sm:text-sm leading-relaxed max-w-md" style={{ color: "rgba(255,255,255,0.45)" }}>
+              <p className="mt-3 sm:mt-5 text-xs sm:text-sm leading-relaxed max-w-md" style={{ color: "rgba(255,255,255,0.55)" }}>
                 Semester planned. Budget sorted. People you&apos;d actually want in your group chat.
                 The Sundarone travel calendar is built exclusively for hostel residents —
                 and the first trip is closer than you think.
@@ -92,7 +92,7 @@ export default function SundaroneBanner() {
                 View Sundarone Events
                 <ArrowRight size={17} className="group-hover:translate-x-1 transition-transform" />
               </Link>
-              <p className="text-xs" style={{ color: "rgba(255,255,255,0.2)" }}>
+              <p className="text-xs" style={{ color: "rgba(255,255,255,0.55)" }}>
                 Sundarone One Hostel · Dahmi Kalan, Jaipur 303007
               </p>
             </div>

@@ -421,7 +421,7 @@ export default function SignupPage() {
                 )}
               </div>
 
-              <p className="text-xs text-white/30" style={{ fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
+              <p className="text-xs text-white/55" style={{ fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
                 By joining, you agree to our{" "}
                 <Link href="/terms" className="text-white/50 hover:text-white underline underline-offset-2">Terms</Link>
                 {" "}and{" "}
@@ -456,7 +456,7 @@ export default function SignupPage() {
           )}
         </form>
 
-        <p className="mt-8 text-sm text-white/30 max-w-md" style={{ fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
+        <p className="mt-8 text-sm text-white/55 max-w-md" style={{ fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
           Already part of the tribe?{" "}
           <Link href="/auth/login" className="text-white/60 hover:text-white font-semibold transition-colors">
             Log in →

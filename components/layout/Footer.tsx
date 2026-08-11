@@ -51,7 +51,7 @@ export default function Footer() {
                 />
               </div>
             </div>
-            <p className="text-xs sm:text-sm leading-relaxed max-w-xs" style={{ color: "rgba(255,255,255,0.4)", fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
+            <p className="text-xs sm:text-sm leading-relaxed max-w-xs" style={{ color: "rgba(255,255,255,0.55)", fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
               Not a tour. Not a package. A bunch of strangers who become your people. India&apos;s most trusted youth travel community.
             </p>
             <div className="flex flex-wrap gap-2 mt-4 sm:mt-5">
@@ -98,9 +98,9 @@ export default function Footer() {
 
             {/* Links */}
             <div>
-              <h4 className="font-bold text-[11px] sm:text-xs uppercase tracking-widest mb-2.5 sm:mb-5" style={{ color: "rgba(255,255,255,0.3)" }}>
+              <h3 className="font-bold text-[11px] sm:text-xs uppercase tracking-widest mb-2.5 sm:mb-5" style={{ color: "rgba(255,255,255,0.55)" }}>
                 Explore
-              </h4>
+              </h3>
               <ul className="space-y-2 sm:space-y-3">
                 {[
                   { label: "All Trips", href: "/trips" },
@@ -113,7 +113,7 @@ export default function Footer() {
                     <Link
                       href={l.href}
                       className="text-xs sm:text-sm transition-colors hover:text-white"
-                      style={{ color: "rgba(255,255,255,0.45)" }}
+                      style={{ color: "rgba(255,255,255,0.55)" }}
                     >
                       {l.label}
                     </Link>
@@ -124,15 +124,15 @@ export default function Footer() {
 
             {/* Contact */}
             <div>
-              <h4 className="font-bold text-[11px] sm:text-xs uppercase tracking-widest mb-2.5 sm:mb-5" style={{ color: "rgba(255,255,255,0.3)" }}>
+              <h3 className="font-bold text-[11px] sm:text-xs uppercase tracking-widest mb-2.5 sm:mb-5" style={{ color: "rgba(255,255,255,0.55)" }}>
                 Get in Touch
-              </h4>
+              </h3>
               <ul className="space-y-2 sm:space-y-4">
                 <li>
                   <a
                     href="mailto:team@mystrip.in"
                     className="flex items-center gap-1.5 sm:gap-2.5 text-xs sm:text-sm transition-colors hover:text-white"
-                    style={{ color: "rgba(255,255,255,0.45)" }}
+                    style={{ color: "rgba(255,255,255,0.55)" }}
                   >
                     <Mail size={13} className="flex-shrink-0" />
                     <span className="truncate">team@mystrip.in</span>
@@ -142,7 +142,7 @@ export default function Footer() {
                   <a
                     href="tel:+918822068322"
                     className="flex items-center gap-1.5 sm:gap-2.5 text-xs sm:text-sm transition-colors hover:text-white"
-                    style={{ color: "rgba(255,255,255,0.45)" }}
+                    style={{ color: "rgba(255,255,255,0.55)" }}
                   >
                     <Phone size={13} className="flex-shrink-0" />
                     +91 88220 68322
@@ -152,7 +152,7 @@ export default function Footer() {
 
               <div className="mt-4 sm:mt-8 p-2.5 sm:p-4 rounded-xl" style={{ background: "rgba(255,96,22,0.08)", border: "1px solid rgba(255,96,22,0.15)" }}>
                 <p className="text-[11px] sm:text-xs font-bold" style={{ color: "#FF6016" }}>🏆 National Award Winner</p>
-                <p className="text-[11px] sm:text-xs mt-1 leading-snug" style={{ color: "rgba(255,255,255,0.4)" }}>
+                <p className="text-[11px] sm:text-xs mt-1 leading-snug" style={{ color: "rgba(255,255,255,0.55)" }}>
                   Student Travel Experience of the Year — India
                 </p>
               </div>
@@ -161,7 +161,7 @@ export default function Footer() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-5 sm:pt-8">
-          <p className="text-xs" style={{ color: "rgba(255,255,255,0.2)" }}>
+          <p className="text-xs" style={{ color: "rgba(255,255,255,0.55)" }}>
             © {new Date().getFullYear()} MysTrip. All rights reserved.
           </p>
           <div className="flex gap-6">
@@ -173,7 +173,7 @@ export default function Footer() {
                 key={l.href}
                 href={l.href}
                 className="text-xs transition-colors hover:text-white"
-                style={{ color: "rgba(255,255,255,0.2)" }}
+                style={{ color: "rgba(255,255,255,0.55)" }}
               >
                 {l.label}
               </Link>
