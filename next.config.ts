@@ -6,6 +6,16 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // preload-eligible: 2 years, apply to subdomains. Safe to add outright —
+  // Vercel already serves everything over HTTPS, so this just stops any
+  // stray http:// link/typo from ever getting a plaintext response.
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  // same-origin-allow-popups, not same-origin: Razorpay checkout can pop a
+  // new window/tab for UPI/netbanking/3DS flows that talks back to the
+  // opener. Plain same-origin would sever that and silently break payment
+  // callbacks — this still isolates the browsing context group from
+  // cross-origin openers/openees without touching that flow.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   {
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(self), interest-cohort=()",
