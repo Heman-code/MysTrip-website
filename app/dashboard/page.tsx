@@ -17,7 +17,16 @@ export default async function DashboardPage() {
 
   // Look up user by email to get createdAt and past trips
   const [dbUser] = await db
-    .select({ id: users.id, fullName: users.fullName, college: users.college, createdAt: users.createdAt, isAmbassador: users.isAmbassador })
+    .select({
+      id: users.id,
+      fullName: users.fullName,
+      username: users.username,
+      phone: users.phone,
+      college: users.college,
+      avatarUrl: users.avatarUrl,
+      createdAt: users.createdAt,
+      isAmbassador: users.isAmbassador,
+    })
     .from(users)
     .where(eq(users.email, session.user.email!))
     .limit(1);
@@ -66,7 +75,10 @@ export default async function DashboardPage() {
       user={{
         name: session.user.name ?? dbUser?.fullName ?? "Traveller",
         email: session.user.email ?? "",
+        username: dbUser?.username ?? "",
+        phone: dbUser?.phone ?? "",
         college: (session.user as { college?: string }).college ?? dbUser?.college ?? "",
+        avatarUrl: session.user.image ?? dbUser?.avatarUrl ?? null,
         joinedDate,
       }}
       pastTrips={pastTrips.map((t) => ({

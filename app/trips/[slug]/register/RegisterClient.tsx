@@ -70,6 +70,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
   const [collegeRegNumber, setCollegeRegNumber] = useState("");
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [screenshotData, setScreenshotData] = useState<string | null>(null);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -203,6 +204,10 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
     }
     if (!screenshotData) {
       setError("Please upload your payment screenshot before submitting.");
+      return;
+    }
+    if (!agreedToTerms) {
+      setError("Please agree to the Terms & Conditions to confirm your seat.");
       return;
     }
 
@@ -670,6 +675,20 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
               )}
             </div>
 
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                className="mt-0.5 w-4 h-4 flex-shrink-0 accent-orange-500"
+              />
+              <span className="text-xs text-white/55 leading-relaxed">
+                I agree to MysTrip&apos;s{" "}
+                <Link href="/terms" target="_blank" className="text-white/70 hover:text-white underline underline-offset-2" onClick={(e) => e.stopPropagation()}>Terms & Conditions</Link>
+                {" "}— including the non-refundable cancellation policy and zero-tolerance rules on substances and harassment.
+              </span>
+            </label>
+
             {error && (
               <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.08)", border: "1.5px solid rgba(239,68,68,0.2)", color: "#f87171" }}>
                 <span>⚠</span> {error}
@@ -678,7 +697,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !agreedToTerms}
               className="w-full py-4 rounded-xl font-bold text-white transition-all hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
               style={{ background: "#FF6016" }}
             >

@@ -27,6 +27,7 @@ export default function SignupPage() {
     college: "",
     hasTraveledBefore: false,
   });
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -37,6 +38,7 @@ export default function SignupPage() {
     e.preventDefault();
     setError("");
     if (step < 2) { setStep(step + 1); return; }
+    if (!agreedToTerms) { setError("Please agree to the Terms and Privacy Policy to continue."); return; }
 
     setLoading(true);
     try {
@@ -421,13 +423,22 @@ export default function SignupPage() {
                 )}
               </div>
 
-              <p className="text-xs text-white/55" style={{ fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
-                By joining, you agree to our{" "}
-                <Link href="/terms" className="text-white/50 hover:text-white underline underline-offset-2">Terms</Link>
-                {" "}and{" "}
-                <Link href="/privacy" className="text-white/50 hover:text-white underline underline-offset-2">Privacy Policy</Link>.
-                We will never spam you. We&apos;re building a tribe, not a mailing list.
-              </p>
+              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={agreedToTerms}
+                  onChange={(e) => setAgreedToTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 flex-shrink-0 accent-[#FF6016]"
+                />
+                <p className="text-xs text-white/55" style={{ fontFamily: "Mozilla Text, system-ui, sans-serif" }}>
+                  By joining, you agree to our{" "}
+                  <Link href="/terms" className="text-white/50 hover:text-white underline underline-offset-2" onClick={(e) => e.stopPropagation()}>Terms</Link>
+                  {" "}and{" "}
+                  <Link href="/privacy" className="text-white/50 hover:text-white underline underline-offset-2" onClick={(e) => e.stopPropagation()}>Privacy Policy</Link>
+                  {" "}— including our zero-tolerance rules on substances and harassment.
+                  We will never spam you. We&apos;re building a tribe, not a mailing list.
+                </p>
+              </label>
 
               <div className="flex gap-3">
                 <button type="button" onClick={() => setStep(1)} className="flex-1 py-4 rounded-xl font-semibold text-white/60 hover:text-white transition-colors" style={{ background: "rgba(255,255,255,0.05)", border: "1.5px solid rgba(255,255,255,0.08)" }}>
@@ -435,7 +446,7 @@ export default function SignupPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !agreedToTerms}
                   className="flex-1 py-4 rounded-xl font-bold text-white transition-all hover:opacity-90 active:scale-95 disabled:opacity-70 flex items-center justify-center gap-2"
                   style={{ background: "#FF6016" }}
                 >

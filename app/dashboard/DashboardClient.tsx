@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Star, Clock, ArrowRight, Send, Copy, Check } from "lucide-react";
+import { useSession } from "next-auth/react";
+import {
+  MapPin, Star, Clock, ArrowRight, Send, Copy, Check,
+  Camera, Trash2, Eye, EyeOff, AtSign, Loader2, X as XIcon,
+} from "lucide-react";
 import { REFERRAL_COOKIE } from "@/lib/referral-cookie";
+import Avatar from "@/components/Avatar";
 
 interface PastTrip {
   id: string;
@@ -45,7 +50,10 @@ interface Props {
   user: {
     name: string;
     email: string;
+    username: string;
+    phone: string;
     college: string;
+    avatarUrl: string | null;
     joinedDate: string;
   };
   pastTrips: PastTrip[];
@@ -54,7 +62,7 @@ interface Props {
   ambassador: AmbassadorStats | null;
 }
 
-const BASE_TABS = ["Overview", "My Trips", "Leave a Review"];
+const BASE_TABS = ["Overview", "My Trips", "Leave a Review", "Settings"];
 
 // The cookie is deliberately not httpOnly, read here client-side. Cookies
 // aren't a React-observable store, so there's nothing to subscribe to — the
@@ -72,11 +80,171 @@ function getReferralCookieServerSnapshot() {
 
 export default function DashboardClient({ user, pastTrips, reviewableTrips, reviewsLeftCount, ambassador }: Props) {
   const tabs = ambassador ? [...BASE_TABS, "Ambassador"] : BASE_TABS;
-  const ambassadorTabIndex = tabs.length - 1;
+  const ambassadorTabIndex = ambassador ? tabs.length - 1 : -1;
+  const settingsTabIndex = tabs.indexOf("Settings");
   const [activeTab, setActiveTab] = useState(0);
   const [review, setReview] = useState({ registrationId: "", rating: 0, text: "" });
   const [reviewSent, setReviewSent] = useState(false);
   const [copiedReferral, setCopiedReferral] = useState(false);
+  const { update: updateSession } = useSession();
+
+  // Avatar
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Profile form
+  const [profile, setProfile] = useState({ fullName: user.name, username: user.username, phone: user.phone, college: user.college });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const [profileSuccess, setProfileSuccess] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
+
+  useEffect(() => {
+    const normalized = profile.username.trim().toLowerCase();
+    const timer = setTimeout(async () => {
+      if (normalized === user.username) {
+        setUsernameStatus("idle");
+        return;
+      }
+      if (!/^[a-z0-9_]{3,20}$/.test(normalized)) {
+        setUsernameStatus(normalized ? "invalid" : "idle");
+        return;
+      }
+      setUsernameStatus("checking");
+      try {
+        const res = await fetch(`/api/user/username-check?u=${encodeURIComponent(normalized)}`);
+        const data = await res.json();
+        setUsernameStatus(data.available ? "available" : "taken");
+      } catch {
+        setUsernameStatus("idle");
+      }
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [profile.username, user.username]);
+
+  const handleAvatarSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setAvatarError("");
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarError("Please upload a JPEG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setAvatarError("Image is too large. Please upload one under 4MB.");
+      return;
+    }
+
+    setAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/user/avatar", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) {
+        setAvatarError(data.error ?? "Upload failed. Please try again.");
+        return;
+      }
+      setAvatarUrl(data.avatarUrl);
+      await updateSession({ image: data.avatarUrl });
+    } catch {
+      setAvatarError("Network error. Please try again.");
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const removeAvatar = async () => {
+    setAvatarUploading(true);
+    setAvatarError("");
+    try {
+      const res = await fetch("/api/user/avatar", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setAvatarError(data.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      setAvatarUrl(null);
+      await updateSession({ image: null });
+    } catch {
+      setAvatarError("Network error. Please try again.");
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const saveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileError("");
+    setProfileSuccess(false);
+    if (usernameStatus === "taken" || usernameStatus === "invalid") {
+      setProfileError("Please choose a valid, available username.");
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      const res = await fetch("/api/user/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profile),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileError(data.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      setProfileSuccess(true);
+      await updateSession({ name: data.fullName });
+    } catch {
+      setProfileError("Network error. Please try again.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  // Change password form
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [showPw, setShowPw] = useState({ current: false, next: false, confirm: false });
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState("");
+  const [pwSuccess, setPwSuccess] = useState(false);
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError("");
+    setPwSuccess(false);
+    if (pw.next.length < 8) {
+      setPwError("New password must be at least 8 characters.");
+      return;
+    }
+    if (pw.next !== pw.confirm) {
+      setPwError("New passwords don't match.");
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const res = await fetch("/api/user/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: pw.current, newPassword: pw.next }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwError(data.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      setPwSuccess(true);
+      setPw({ current: "", next: "", confirm: "" });
+    } catch {
+      setPwError("Network error. Please try again.");
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   // So the WhatsApp fallback CTA can carry the code for the founder to log manually.
   const referralCode = useSyncExternalStore(subscribeNoop, getReferralCookieSnapshot, getReferralCookieServerSnapshot);
@@ -118,8 +286,6 @@ export default function DashboardClient({ user, pastTrips, reviewableTrips, revi
     }
   };
 
-  const initials = user.name.split(" ").map((n) => n[0]).join("").toUpperCase();
-
   return (
     <div className="min-h-screen" style={{ background: "#F9F7F4" }}>
       {/* Header */}
@@ -129,12 +295,7 @@ export default function DashboardClient({ user, pastTrips, reviewableTrips, revi
         </div>
 
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center gap-6">
-          <div
-            className="rounded-2xl flex items-center justify-center text-2xl font-bold text-white flex-shrink-0"
-            style={{ background: "#FF6016", width: 72, height: 72 }}
-          >
-            {initials}
-          </div>
+          <Avatar name={user.name} imageUrl={avatarUrl} size={72} rounded="2xl" />
           <div>
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>
@@ -162,13 +323,13 @@ export default function DashboardClient({ user, pastTrips, reviewableTrips, revi
           </div>
         </div>
 
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-          <div className="flex gap-1">
+        <div className="relative max-w-5xl mx-auto mt-8">
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-6 lg:px-8">
             {tabs.map((tab, i) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(i)}
-                className="px-5 py-2.5 rounded-full text-sm font-semibold transition-all duration-200"
+                className="flex-shrink-0 whitespace-nowrap px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200"
                 style={
                   i === activeTab
                     ? { background: "#FF6016", color: "#fff" }
@@ -254,12 +415,22 @@ export default function DashboardClient({ user, pastTrips, reviewableTrips, revi
             </div>
 
             <div className="bg-white rounded-2xl border border-gray-100 p-6">
-              <h3 className="font-bold text-gray-900 mb-5" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-                Your Profile
-              </h3>
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="font-bold text-gray-900" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                  Your Profile
+                </h3>
+                <button
+                  onClick={() => setActiveTab(settingsTabIndex)}
+                  className="text-xs font-semibold hover:underline"
+                  style={{ color: "#FF6016" }}
+                >
+                  Manage in Settings →
+                </button>
+              </div>
               <div className="space-y-4">
                 {[
                   { label: "Name", value: user.name },
+                  { label: "Username", value: profile.username ? `@${profile.username}` : "—" },
                   { label: "Email", value: user.email },
                   { label: "College", value: user.college || "—" },
                 ].map((f) => (
@@ -438,6 +609,189 @@ export default function DashboardClient({ user, pastTrips, reviewableTrips, revi
                 </form>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Settings tab */}
+        {activeTab === settingsTabIndex && (
+          <div className="max-w-xl space-y-6">
+            {/* Avatar */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+              <h3 className="font-bold text-gray-900 mb-5" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                Profile Photo
+              </h3>
+              <div className="flex items-center gap-5">
+                <Avatar name={user.name} imageUrl={avatarUrl} size={64} />
+                <div className="flex flex-col gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleAvatarSelect}
+                  />
+                  <div className="flex gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      disabled={avatarUploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full transition-all disabled:opacity-50"
+                      style={{ background: "rgba(255,96,22,0.1)", color: "#FF6016" }}
+                    >
+                      {avatarUploading ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
+                      {avatarUrl ? "Change photo" : "Upload photo"}
+                    </button>
+                    {avatarUrl && (
+                      <button
+                        type="button"
+                        disabled={avatarUploading}
+                        onClick={removeAvatar}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-full transition-all disabled:opacity-50 text-gray-500 hover:bg-gray-50 border border-gray-200"
+                      >
+                        <Trash2 size={13} /> Remove
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-400">JPEG, PNG or WebP, up to 4MB.</p>
+                  {avatarError && <p className="text-xs text-red-500">{avatarError}</p>}
+                </div>
+              </div>
+            </div>
+
+            {/* Profile details */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+              <h3 className="font-bold text-gray-900 mb-5" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                Profile Details
+              </h3>
+              <form onSubmit={saveProfile} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Full name</label>
+                  <input
+                    required
+                    value={profile.fullName}
+                    onChange={(e) => setProfile({ ...profile, fullName: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl text-sm text-gray-800 outline-none border border-gray-200 focus:border-orange-400 transition-colors bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Username</label>
+                  <div className="relative">
+                    <AtSign size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
+                    <input
+                      required
+                      value={profile.username}
+                      onChange={(e) => setProfile({ ...profile, username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "") })}
+                      maxLength={20}
+                      className="w-full pl-10 pr-9 py-3 rounded-xl text-sm text-gray-800 outline-none border border-gray-200 focus:border-orange-400 transition-colors bg-white"
+                    />
+                    <span className="absolute right-3.5 top-1/2 -translate-y-1/2">
+                      {usernameStatus === "checking" && <Loader2 size={15} className="animate-spin text-gray-300" />}
+                      {usernameStatus === "available" && <Check size={15} className="text-emerald-500" />}
+                      {(usernameStatus === "taken" || usernameStatus === "invalid") && <XIcon size={15} className="text-red-400" />}
+                    </span>
+                  </div>
+                  {usernameStatus === "taken" && <p className="text-xs text-red-500 mt-1.5">That username is already taken.</p>}
+                  {usernameStatus === "invalid" && <p className="text-xs text-red-500 mt-1.5">3-20 characters — lowercase letters, numbers, underscores.</p>}
+                  {usernameStatus === "available" && <p className="text-xs text-emerald-600 mt-1.5">Username available.</p>}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Phone</label>
+                  <input
+                    type="tel"
+                    value={profile.phone}
+                    onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl text-sm text-gray-800 outline-none border border-gray-200 focus:border-orange-400 transition-colors bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">College</label>
+                  <input
+                    value={profile.college}
+                    onChange={(e) => setProfile({ ...profile, college: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl text-sm text-gray-800 outline-none border border-gray-200 focus:border-orange-400 transition-colors bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">Email</label>
+                  <input
+                    disabled
+                    value={user.email}
+                    className="w-full px-4 py-3 rounded-xl text-sm text-gray-400 outline-none border border-gray-100 bg-gray-50 cursor-not-allowed"
+                  />
+                </div>
+                {profileError && (
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm bg-red-50 border border-red-100 text-red-600">
+                    ⚠ {profileError}
+                  </div>
+                )}
+                {profileSuccess && (
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm bg-emerald-50 border border-emerald-100 text-emerald-600">
+                    <Check size={15} /> Profile updated.
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={profileSaving || usernameStatus === "checking"}
+                  className="px-7 py-3.5 rounded-xl font-bold text-white text-sm transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{ background: "#FF6016" }}
+                >
+                  {profileSaving ? "Saving..." : "Save Changes"}
+                </button>
+              </form>
+            </div>
+
+            {/* Change password */}
+            <div className="bg-white rounded-2xl border border-gray-100 p-6">
+              <h3 className="font-bold text-gray-900 mb-1" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                Change Password
+              </h3>
+              <p className="text-xs text-gray-400 mb-5">Forgot your current password instead? <Link href="/auth/forgot" className="font-semibold hover:underline" style={{ color: "#FF6016" }}>Reset it by email</Link>.</p>
+              <form onSubmit={changePassword} className="space-y-4">
+                {([
+                  { key: "current" as const, label: "Current password", value: pw.current },
+                  { key: "next" as const, label: "New password", value: pw.next },
+                  { key: "confirm" as const, label: "Confirm new password", value: pw.confirm },
+                ]).map((f) => (
+                  <div key={f.key}>
+                    <label className="block text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">{f.label}</label>
+                    <div className="relative">
+                      <input
+                        required
+                        type={showPw[f.key] ? "text" : "password"}
+                        value={f.value}
+                        onChange={(e) => setPw({ ...pw, [f.key]: e.target.value })}
+                        className="w-full px-4 py-3 pr-11 rounded-xl text-sm text-gray-800 outline-none border border-gray-200 focus:border-orange-400 transition-colors bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPw({ ...showPw, [f.key]: !showPw[f.key] })}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-500"
+                      >
+                        {showPw[f.key] ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {pwError && (
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm bg-red-50 border border-red-100 text-red-600">
+                    ⚠ {pwError}
+                  </div>
+                )}
+                {pwSuccess && (
+                  <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm bg-emerald-50 border border-emerald-100 text-emerald-600">
+                    <Check size={15} /> Password changed.
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="px-7 py-3.5 rounded-xl font-bold text-white text-sm transition-all hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                  style={{ background: "#FF6016" }}
+                >
+                  {pwSaving ? "Updating..." : "Update Password"}
+                </button>
+              </form>
+            </div>
           </div>
         )}
 

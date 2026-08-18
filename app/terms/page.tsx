@@ -28,40 +28,66 @@ const sections = [
   {
     title: "4. Cancellation & refunds",
     body: [
-      "Full refund if you cancel 7+ days before departure.",
-      "50% refund if you cancel 3–7 days before departure.",
-      "No refund within 72 hours of departure.",
-      "You can always transfer your spot to a future trip instead of cancelling outright — just message us on WhatsApp.",
+      "All treks and trips are non-refundable. Once we've locked in vehicles, stays, guides, and permits, that money's already out working for the trip — so there's no cash back, on anything, for any reason.",
+      "Miss a trek or can't make it? You're still one of us. Just pay a ₹150 confirmation fee and you're straight onto the next batch — everything you already paid carries over as payment for that trip. No extra charges, no re-verification headache. It just can't be refunded, purely because of how trek logistics are booked.",
+      "Can't make a trip or event? Hand your spot to a friend — no fee, no fuss. Message us on WhatsApp with their details and we'll make the swap.",
+      "The one time you get 100% of your money back: if MysTrip is the one cancelling or rescheduling the trip or event. That's on us, so it's on us to make it right.",
     ],
   },
   {
     title: "5. On the trip",
     body: [
       "A few non-negotiables so everyone has a great day:",
-      "No smoking or alcohol, anywhere, anytime during the trip. Zero exceptions.",
+      "Zero tolerance for smoking, alcohol, or any drugs — before, during, or after group activities, anywhere on the trip. No exceptions, no warnings. Caught doing any of the above and you're off the trip on the spot, getting home at your own cost, with no refund. This one's non-negotiable because everyone else's safety rides on it.",
       "Carry a valid student/college ID. If a monument counter won't accept it, you cover any price difference yourself, on the spot.",
       "Stick with the group and your crew lead at every stop — buses and vehicles leave on schedule, with or without stragglers.",
       "Don't wander off solo. Tell a crew lead before you step away from the group.",
       "Respect monument rules and dress codes, especially at temples — we're guests there.",
       "Your belongings — phone, wallet, everything — are your own responsibility.",
-      "Our crew may shoot photos and reels during the trip for MysTrip's or Sundarone Tribe's Instagram. Not feeling the camera on a given day? Just tell a crew lead.",
-      "Repeated rule-breaking gets you sent home from the trip, with no refund. We'd rather that never happen, so let's not get there.",
+      "Cameras roll on every trip — see our Photos, content & media rights section below for how that works.",
+      "Repeated rule-breaking on anything else gets you sent home from the trip, with no refund. We'd rather that never happen, so let's not get there.",
     ],
   },
   {
-    title: "6. Treks & physical activity",
+    title: "6. Zero tolerance: harassment & safety",
+    body: [
+      "MysTrip is a zero-tolerance zone for harassment — sexual, physical, or mental. No comments, jokes, touching, or behavior that makes anyone uncomfortable. Full stop.",
+      "Women's safety isn't a checkbox for us — it's something we build every trip around, from who leads the crew to how groups are structured.",
+      "Anyone found harassing another participant, a crew member, or anyone we work with is removed from the trip immediately, at their own cost, with no refund — and isn't welcome on a future MysTrip trip.",
+      "See or experience something that's not okay? Tell a crew lead on the spot, or message us directly on WhatsApp — during the trip or after. We take every report seriously and act on it fast.",
+    ],
+  },
+  {
+    title: "7. Treks & physical activity",
     body: [
       "Treks involve early starts, uneven terrain, and real physical effort. Let us know about any medical condition that could affect your safety before you register, and carry enough water and basic essentials as listed on the trip page.",
+      "Outdoor adventure carries real risk — weather, terrain, wildlife, water bodies, the occasional stubborn boulder. By registering, you're telling us you're fit for the trip's difficulty level and taking that risk on knowingly. We plan every trek carefully and train our crew for it, but we can't promise a risk-free mountain — that's kind of the point of going.",
+      "MysTrip and its crew aren't liable for injury, loss, or damage on a trip, except where it's caused by our own negligence.",
     ],
   },
   {
-    title: "7. Changes on our end",
+    title: "8. Photos, content & media rights",
     body: [
-      "Occasionally a trip may be postponed or, rarely, cancelled — due to weather, low registrations, or circumstances outside our control. If that happens, you'll get a full refund or the option to move to another batch.",
+      "By joining a MysTrip or Sundarone Tribe trip, you're giving us permission to shoot photos and videos of you and use them across our content — Instagram, website, documentaries, whatever we're building next. That's part of how future trips get planned and found.",
+      "Not feeling the camera on a given day? Tell a crew lead and we'll leave you out of the frame where we can.",
+      "Anything you personally shoot on your own phone — photos, reels, footage — is yours to keep and share with friends and family. It's not yours to sell. You can't license, sell, or hand it off to another travel agency, brand, or commercial project without our written okay.",
+      "Joining as a content creator or media partner? Same rule, no exceptions: content shot on a MysTrip trip stays out of other travel agencies' hands and off commercial deals unless we've agreed to it with you in writing first.",
     ],
   },
   {
-    title: "8. Changes to these terms",
+    title: "9. Changes on our end",
+    body: [
+      "Occasionally a trip may be postponed or, rarely, cancelled — due to weather, low registrations, or circumstances outside our control. If that happens, it's 100% on us: full refund, no questions asked, or move to another batch if you'd rather keep the plan than the money.",
+    ],
+  },
+  {
+    title: "10. Governing law",
+    body: [
+      "These terms are governed by the laws of India. Any dispute is subject to the jurisdiction of the courts in Jaipur, Rajasthan.",
+    ],
+  },
+  {
+    title: "11. Changes to these terms",
     body: [
       "We may update these terms as MysTrip grows. Meaningful changes will be reflected here with an updated date.",
     ],

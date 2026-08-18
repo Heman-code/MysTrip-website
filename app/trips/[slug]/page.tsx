@@ -264,8 +264,10 @@ export default async function TripDetailPage({ params }: Props) {
 
               {/* Policy note */}
               <div className="rounded-2xl p-4 sm:p-5 border text-xs sm:text-sm text-gray-500 leading-relaxed mb-6 lg:mb-0" style={{ background: "#FFFBF5", borderColor: "#FFE4CC" }}>
-                <strong className="text-gray-700">Cancellation & Refund policy:</strong> Full refund if cancelled 7+ days before departure.
-                50% refund within 3–7 days. No refund within 72 hours. Transfers to a future trip are always possible.
+                <strong className="text-gray-700">Cancellation & Refund policy:</strong>{" "}
+                {trip.category === "trek"
+                  ? "This trek is non-refundable. Can't make it? Pay a ₹150 confirmation fee and jump straight onto the next batch — what you've already paid carries over as payment. No extra charges, just no cash back."
+                  : "This trip is non-refundable. Can't make it? Hand your spot to a friend, no fee involved. You get 100% back only if MysTrip cancels or reschedules the trip."}
               </div>
             </div>
 
@@ -364,7 +366,11 @@ export default async function TripDetailPage({ params }: Props) {
                   {/* Trust signals */}
                   <div className="px-6 pb-6 pt-2 border-t border-gray-50">
                     <div className="space-y-2">
-                      {["7-day full refund guarantee", "WhatsApp group access after joining", "Real-time trip updates"].map((t) => (
+                      {[
+                        trip.category === "trek" ? "Miss it? Rejoin next batch for ₹150" : "Can't make it? Transfer your spot free",
+                        "WhatsApp group access after joining",
+                        "Real-time trip updates",
+                      ].map((t) => (
                         <div key={t} className="flex items-center gap-2 text-xs text-gray-500">
                           <span className="text-green-500">✓</span> {t}
                         </div>

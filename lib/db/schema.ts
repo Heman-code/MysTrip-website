@@ -49,6 +49,7 @@ export const users = pgTable("users", {
   id:                   uuid("id").defaultRandom().primaryKey(),
   fullName:             varchar("full_name", { length: 255 }).notNull(),
   email:                varchar("email", { length: 255 }).notNull().unique(),
+  username:             varchar("username", { length: 30 }).unique(),
   phone:                varchar("phone", { length: 20 }),
   passwordHash:         varchar("password_hash", { length: 255 }),
   role:                 userRoleEnum("role").default("user"),
@@ -61,6 +62,7 @@ export const users = pgTable("users", {
   createdAt:            timestamp("created_at").defaultNow(),
 }, (t) => ({
   emailIdx: index("users_email_idx").on(t.email),
+  usernameIdx: index("users_username_idx").on(t.username),
 }));
 
 // ─── PASSWORD RESET TOKENS ─────────────────────────────────────────────────────
@@ -482,6 +484,21 @@ export const itineraryStops = pgTable("itinerary_stops", {
   itineraryPoiIdx: uniqueIndex("stop_itinerary_poi_idx").on(t.itineraryId, t.poiId),
 }));
 
+// ─── PUSH SUBSCRIPTIONS ──────────────────────────────────────────────────────
+// Browser push subscriptions (Web Push API). One row per device/browser that opted in.
+
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id:         uuid("id").defaultRandom().primaryKey(),
+  userId:     uuid("user_id").references(() => users.id),
+  endpoint:   text("endpoint").notNull().unique(),
+  p256dh:     text("p256dh").notNull(),
+  auth:       text("auth").notNull(),
+  userAgent:  varchar("user_agent", { length: 500 }),
+  createdAt:  timestamp("created_at").defaultNow(),
+}, (t) => ({
+  userIdx: index("push_sub_user_idx").on(t.userId),
+}));
+
 // ─── INFERRED TYPES ──────────────────────────────────────────────────────────
 
 export type AdminUser    = typeof adminUsers.$inferSelect;
@@ -501,6 +518,7 @@ export type ItineraryStop    = typeof itineraryStops.$inferSelect;
 export type Ambassador       = typeof ambassadors.$inferSelect;
 export type ReferralClick    = typeof referralClicks.$inferSelect;
 export type Payout           = typeof payouts.$inferSelect;
+export type PushSubscription = typeof pushSubscriptions.$inferSelect;
 
 export type NewTrip         = typeof trips.$inferInsert;
 export type NewRegistration = typeof registrations.$inferInsert;
@@ -513,3 +531,4 @@ export type NewItineraryStop  = typeof itineraryStops.$inferInsert;
 export type NewAmbassador     = typeof ambassadors.$inferInsert;
 export type NewReferralClick  = typeof referralClicks.$inferInsert;
 export type NewPayout         = typeof payouts.$inferInsert;
+export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;

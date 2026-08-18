@@ -7,6 +7,7 @@ import Providers from "@/components/Providers";
 import JsonLd from "@/components/seo/JsonLd";
 import UpcomingTripsPopup from "@/components/layout/UpcomingTripsPopup";
 import StickyTripBar from "@/components/layout/StickyTripBar";
+import PushNotificationPrompt from "@/components/layout/PushNotificationPrompt";
 import { getDbUpcomingTrips, toTripCardData } from "@/lib/db/trips";
 
 const organizationSchema = {
@@ -116,6 +117,7 @@ export default async function RootLayout({
           <Footer />
           <UpcomingTripsPopup trips={upcomingTrips} />
           <StickyTripBar trip={upcomingTrips[0] ?? null} />
+          <PushNotificationPrompt />
         </Providers>
       </body>
       {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (

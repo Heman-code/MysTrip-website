@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { authRatelimit } from "@/lib/ratelimit";
 import { issueWelcomeCoupon } from "@/lib/coupons";
+import { generateUniqueUsername } from "@/lib/username";
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const isReturningTraveller = !!existing || !!hasTraveledBefore;
+    const username = await generateUniqueUsername(name.trim());
 
     let newUser: { id: string; email: string };
     if (existing) {
@@ -56,6 +58,7 @@ export async function POST(req: NextRequest) {
           passwordHash,
           college: college?.trim() || null,
           hasTraveledBefore: true,
+          username,
         })
         .where(eq(users.id, existing.id))
         .returning({ id: users.id, email: users.email });
@@ -69,6 +72,7 @@ export async function POST(req: NextRequest) {
           passwordHash,
           college: college?.trim() || null,
           hasTraveledBefore: !!hasTraveledBefore,
+          username,
         })
         .returning({ id: users.id, email: users.email });
     }

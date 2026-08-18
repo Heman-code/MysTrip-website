@@ -39,6 +39,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           id: user.id,
           name: user.fullName,
           email: user.email,
+          image: user.avatarUrl ?? null,
           college: user.college ?? "",
           role: user.role ?? "user",
         };
@@ -47,11 +48,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   ],
   session: { strategy: "jwt" },
   callbacks: {
-    jwt({ token, user }) {
+    jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.college = (user as { college?: string }).college ?? "";
         token.role = (user as { role?: string }).role ?? "user";
+      }
+      // Fires when the client calls useSession().update({...}) after a
+      // profile/avatar save — lets the name/photo refresh without a re-login.
+      if (trigger === "update" && session) {
+        const update = session as { name?: string; image?: string | null };
+        if (update.name) token.name = update.name;
+        if ("image" in update) token.picture = update.image;
       }
       return token;
     },

@@ -8,6 +8,7 @@ import TripForm from "./TripForm";
 import PoiForm from "./PoiForm";
 import AmbassadorForm from "./AmbassadorForm";
 import AttributeBookingForm from "./AttributeBookingForm";
+import NotificationsPanel from "./NotificationsPanel";
 import type { EntryFees } from "@/lib/db/pois";
 
 export interface UserRow {
@@ -145,7 +146,7 @@ interface Props {
   ambassadors: AmbassadorRow[];
 }
 
-const tabs = ["Overview", "Users", "Review Approvals", "Registrations", "Trips", "Jaipur POIs", "Ambassadors"];
+const tabs = ["Overview", "Users", "Review Approvals", "Registrations", "Trips", "Jaipur POIs", "Ambassadors", "Notifications"];
 
 export default function AdminClient({ currentUser, stats, users: initialUsers, pendingReviews, pendingRegistrations, confirmedRegistrations, trips: initialTrips, pois: initialPois, ambassadors: initialAmbassadors }: Props) {
   const router = useRouter();
@@ -1105,6 +1106,9 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
             </div>
           </div>
         )}
+
+        {/* Notifications */}
+        {activeTab === 7 && <NotificationsPanel />}
       </div>
 
       {/* Trip create/edit form */}

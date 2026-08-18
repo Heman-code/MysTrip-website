@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { Menu, X, ChevronDown, LogOut, LayoutDashboard, ShieldCheck } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { isAdminRole } from "@/lib/admin-auth";
+import Avatar from "@/components/Avatar";
 
 const links = [
   { label: "Trips", href: "/trips" },
@@ -39,9 +40,6 @@ export default function Navbar() {
   }, []);
 
   const user = session?.user;
-  const initials = user?.name
-    ? user.name.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2)
-    : "?";
   const isAdmin = isAdminRole((user as { role?: string } | undefined)?.role);
 
   return (
@@ -94,12 +92,7 @@ export default function Navbar() {
                   onClick={() => setDropdownOpen(!dropdownOpen)}
                   className="flex items-center gap-2 pl-1 pr-3 py-1 rounded-full transition-all hover:bg-white/10"
                 >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0"
-                    style={{ background: "#FF6016" }}
-                  >
-                    {initials}
-                  </div>
+                  <Avatar name={user.name ?? "?"} imageUrl={user.image} size={32} />
                   <span className="text-sm font-medium text-white/80 max-w-[120px] truncate">
                     {user.name?.split(" ")[0]}
                   </span>
@@ -199,9 +192,7 @@ export default function Navbar() {
               {status === "authenticated" && user ? (
                 <div className="space-y-1">
                   <div className="flex items-center gap-3 px-4 py-3">
-                    <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white" style={{ background: "#FF6016" }}>
-                      {initials}
-                    </div>
+                    <Avatar name={user.name ?? "?"} imageUrl={user.image} size={36} />
                     <div>
                       <p className="text-sm font-semibold text-white">{user.name}</p>
                       <p className="text-xs text-white/40">{user.email}</p>
