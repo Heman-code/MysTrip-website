@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { getDbUpcomingTrips, toTripCardData } from "@/lib/db/trips";
+import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
 import TripsClient from "./TripsClient";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TripsPage() {
-  const dbTrips = await getDbUpcomingTrips();
+  const dbTrips = await getCachedUpcomingTrips();
   const allTrips = dbTrips.map(toTripCardData);
 
   const trekCount = allTrips.filter((t) => t.category === "trek").length;

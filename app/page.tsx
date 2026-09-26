@@ -4,10 +4,10 @@ import TribeGallery from "@/components/home/TribeGallery";
 import WhyMysTrip from "@/components/home/WhyMysTrip";
 import SundaroneBanner from "@/components/home/SundaroneBanner";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
-import { getDbUpcomingTrips, toTripCardData } from "@/lib/db/trips";
+import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
 
 export default async function HomePage() {
-  const dbTrips = await getDbUpcomingTrips();
+  const dbTrips = await getCachedUpcomingTrips();
   const allTrips = dbTrips.map(toTripCardData);
 
   return (

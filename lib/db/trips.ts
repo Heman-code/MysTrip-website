@@ -1,4 +1,5 @@
 import { and, asc, eq, gte, ne } from "drizzle-orm";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { trips } from "@/lib/db/schema";
 
@@ -73,4 +74,29 @@ export async function getDbUpcomingTrips(source?: "mystrip" | "sundarone", limit
 
 export async function getAllDbTripsForAdmin() {
   return db.select().from(trips).orderBy(asc(trips.tripDate));
+}
+
+// ─── Cached reads for public pages ───────────────────────────────────────────
+// Every public page (via the root layout) used to hit Neon on each request,
+// so bots and crawlers kept the compute awake 24/7 and exhausted the plan
+// quota. These wrappers serve trip data from Next's data cache instead.
+// Anything that writes to `trips` must call revalidateTripsCache().
+// Admin views and the booking/payment APIs keep using the uncached versions
+// above so slot and registration checks are always live.
+//
+// Note: cached results are JSON-serialized, so timestamp columns come back
+// as ISO strings rather than Date objects.
+
+export const TRIPS_CACHE_TAG = "trips";
+const TRIPS_CACHE_OPTIONS = { tags: [TRIPS_CACHE_TAG], revalidate: 300 };
+
+export const getCachedTripBySlug = unstable_cache(getDbTripBySlug, ["trip-by-slug"], TRIPS_CACHE_OPTIONS);
+export const getCachedUpcomingTrips = unstable_cache(getDbUpcomingTrips, ["upcoming-trips"], TRIPS_CACHE_OPTIONS);
+export const getCachedAllTrips = unstable_cache(getAllDbTripsForAdmin, ["all-trips"], TRIPS_CACHE_OPTIONS);
+
+// Called from route handlers after a trip mutation. `expire: 0` drops the
+// entry immediately so the next visitor sees updated slot counts, not a
+// stale-while-revalidate copy.
+export function revalidateTripsCache() {
+  revalidateTag(TRIPS_CACHE_TAG, { expire: 0 });
 }

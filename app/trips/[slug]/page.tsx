@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import { formatDateRange, nightCount, daysUntil, type ItineraryTrack } from "@/lib/data/trips";
-import { getDbTripBySlug, getAllDbTripsForAdmin } from "@/lib/db/trips";
+import { getCachedTripBySlug, getCachedAllTrips } from "@/lib/db/trips";
 import { formatCurrency } from "@/lib/utils";
 import { readReferralCode } from "@/lib/referral-cookie";
 import JsonLd from "@/components/seo/JsonLd";
@@ -19,13 +19,13 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  const trips = await getAllDbTripsForAdmin();
+  const trips = await getCachedAllTrips();
   return trips.map((t) => ({ slug: t.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const trip = await getDbTripBySlug(slug);
+  const trip = await getCachedTripBySlug(slug);
   if (!trip) return { title: "Trip Not Found" };
   return {
     title: trip.title,
@@ -52,7 +52,7 @@ const FALLBACK_COVER = "/trips/hero-udaipur-cliff-group-2.webp";
 
 export default async function TripDetailPage({ params }: Props) {
   const { slug } = await params;
-  const trip = await getDbTripBySlug(slug);
+  const trip = await getCachedTripBySlug(slug);
   if (!trip) notFound();
 
   const basePrice = Number(trip.basePrice);

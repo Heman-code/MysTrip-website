@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { trips } from "@/lib/db/schema";
 import { isAdminRole } from "@/lib/admin-auth";
+import { revalidateTripsCache } from "@/lib/db/trips";
 
 function slugify(input: string) {
   return input
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
     .returning({ id: trips.id, slug: trips.slug });
 
   revalidatePath("/", "layout");
+  revalidateTripsCache();
   revalidatePath("/trips");
   revalidatePath("/sundarone");
 

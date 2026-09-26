@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { coupons, registrations, trips, users } from "@/lib/db/schema";
-import { getDbTripBySlug } from "@/lib/db/trips";
+import { getDbTripBySlug, revalidateTripsCache } from "@/lib/db/trips";
 import { computeDiscount } from "@/lib/coupons";
 import { computeAmbassadorDiscount, computeCommission } from "@/lib/ambassadors";
 import { getActiveAmbassadorByCode } from "@/lib/referral";
@@ -157,6 +157,7 @@ export async function POST(req: NextRequest) {
     .returning({ id: registrations.id });
 
   revalidatePath("/", "layout");
+  revalidateTripsCache();
   revalidatePath("/trips");
   revalidatePath("/sundarone");
   revalidatePath(`/trips/${trip.slug}`);

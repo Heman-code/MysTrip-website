@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
-import { getAllDbTripsForAdmin } from "@/lib/db/trips";
+import { getCachedAllTrips } from "@/lib/db/trips";
 
 const BASE_URL = "https://www.mystrip.in";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const trips = await getAllDbTripsForAdmin();
+  const trips = await getCachedAllTrips();
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: BASE_URL, changeFrequency: "daily", priority: 1 },

@@ -8,7 +8,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import UpcomingTripsPopup from "@/components/layout/UpcomingTripsPopup";
 import StickyTripBar from "@/components/layout/StickyTripBar";
 import PushNotificationPrompt from "@/components/layout/PushNotificationPrompt";
-import { getDbUpcomingTrips, toTripCardData } from "@/lib/db/trips";
+import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
 
 const organizationSchema = {
   "@context": "https://schema.org",
@@ -92,7 +92,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const upcomingTrips = (await getDbUpcomingTrips(undefined, 2)).map(toTripCardData);
+  // The popup/sticky bar are optional extras — if the DB is down, render the
+  // page without them rather than failing every route that shares this layout.
+  const upcomingTrips = (await getCachedUpcomingTrips(undefined, 2).catch((err) => {
+    console.error("Failed to load upcoming trips for layout", err);
+    return [];
+  })).map(toTripCardData);
 
   return (
     <html lang="en">

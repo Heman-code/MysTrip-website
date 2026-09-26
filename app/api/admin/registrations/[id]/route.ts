@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { payouts, registrations, trips } from "@/lib/db/schema";
 import { sendServerEvent } from "@/lib/ga4-server";
 import { isAdminRole } from "@/lib/admin-auth";
+import { revalidateTripsCache } from "@/lib/db/trips";
 
 export async function PATCH(
   req: NextRequest,
@@ -84,6 +85,7 @@ export async function PATCH(
 
     const [trip] = await db.select({ slug: trips.slug }).from(trips).where(eq(trips.id, registration.tripId)).limit(1);
     revalidatePath("/", "layout");
+    revalidateTripsCache();
     revalidatePath("/trips");
     revalidatePath("/sundarone");
     if (trip) revalidatePath(`/trips/${trip.slug}`);

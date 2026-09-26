@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { formatDateRange, daysUntil, nightCount } from "@/lib/data/trips";
-import { getDbUpcomingTrips, toTripCardData, type TripCardData } from "@/lib/db/trips";
+import { getCachedUpcomingTrips, toTripCardData, type TripCardData } from "@/lib/db/trips";
 import { formatCurrency } from "@/lib/utils";
 import TrackedLink from "@/components/analytics/TrackedLink";
 
@@ -116,7 +116,7 @@ function TripPill({ trip }: { trip: TripCardData }) {
 
 // ─── PAGE ─────────────────────────────────────────────────────────────────────
 export default async function SundaronePage() {
-  const dbTrips = await getDbUpcomingTrips("sundarone");
+  const dbTrips = await getCachedUpcomingTrips("sundarone");
   const sundaroneTrips = dbTrips.map(toTripCardData);
   const featured = sundaroneTrips.slice(0, 3);
 

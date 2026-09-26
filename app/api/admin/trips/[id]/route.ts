@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { trips } from "@/lib/db/schema";
 import { isAdminRole } from "@/lib/admin-auth";
+import { revalidateTripsCache } from "@/lib/db/trips";
 
 export async function PATCH(
   req: NextRequest,
@@ -54,6 +55,7 @@ export async function PATCH(
   await db.update(trips).set(updates).where(eq(trips.id, id));
 
   revalidatePath("/", "layout");
+  revalidateTripsCache();
   revalidatePath("/trips");
   revalidatePath("/sundarone");
   revalidatePath(`/trips/${existing.slug}`);
