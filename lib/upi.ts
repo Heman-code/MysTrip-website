@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 
-export const UPI_ID = "hemantkr10-icloud.com@okhdfcbank";
+export const UPI_ID = "hemantkr10-icloud.com@oksbi";
 export const UPI_PAYEE_NAME = "MysTrip";
 
 export function buildUpiUri(amount: number, note: string) {
