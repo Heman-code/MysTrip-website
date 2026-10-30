@@ -42,3 +42,8 @@ next-env.d.ts
 
 # claude code local settings (machine-specific, may contain sensitive command logs)
 .claude/settings.local.json
+
+# cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars*

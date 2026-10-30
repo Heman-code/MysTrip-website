@@ -37,6 +37,24 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    resolveAlias: {
+      // @vercel/blob pulls in all of undici (~500 KiB) just for fetch, which
+      // pushes the Worker past Cloudflare's 3 MiB free-plan limit. Its own
+      // browser shim re-exports globalThis.fetch, which workerd and Node have.
+      undici: "./node_modules/@vercel/blob/dist/undici-browser.js",
+    },
+  },
+  // Same alias for the webpack production build (see package.json "build").
+  webpack(config, { isServer }) {
+    if (isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        undici: require.resolve("./node_modules/@vercel/blob/dist/undici-browser.js"),
+      };
+    }
+    return config;
+  },
   async headers() {
     return [
       {
@@ -46,6 +64,11 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Served as-is: photos are already converted to WebP at build time
+    // (scripts/convert-images-to-webp.mjs), and on-the-fly resizing was the
+    // bulk of the Fast Origin Transfer that got the Vercel Hobby plan paused.
+    // Cloudflare's own image transforms cap out at 5k/month on the free plan.
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: process.env.NODE_ENV === "development" ? 0 : 31536000,
     qualities: [75, 90],
@@ -62,3 +85,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Lets `next dev` read Cloudflare bindings (KV, D1) via getCloudflareContext().
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();

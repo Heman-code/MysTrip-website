@@ -88,7 +88,11 @@ export async function getAllDbTripsForAdmin() {
 // as ISO strings rather than Date objects.
 
 export const TRIPS_CACHE_TAG = "trips";
-const TRIPS_CACHE_OPTIONS = { tags: [TRIPS_CACHE_TAG], revalidate: 300 };
+// 3h, not 5min: trip mutations already purge via revalidateTripsCache(), so
+// the timer only needs to roll past-dated trips off listings. A short timer
+// meant hundreds of cache writes a day, which blows the Cloudflare KV free
+// tier (1,000 writes/day).
+const TRIPS_CACHE_OPTIONS = { tags: [TRIPS_CACHE_TAG], revalidate: 10800 };
 
 export const getCachedTripBySlug = unstable_cache(getDbTripBySlug, ["trip-by-slug"], TRIPS_CACHE_OPTIONS);
 export const getCachedUpcomingTrips = unstable_cache(getDbUpcomingTrips, ["upcoming-trips"], TRIPS_CACHE_OPTIONS);

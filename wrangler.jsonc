@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mystrip-website",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-10-20",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Self-reference used by OpenNext for ISR revalidation; must match "name".
+    { "binding": "WORKER_SELF_REFERENCE", "service": "mystrip-website" }
+  ],
+  "kv_namespaces": [
+    { "binding": "NEXT_INC_CACHE_KV", "id": "f2d5a1688c8744f0a9f99b14e1edc9e7" }
+  ],
+  "d1_databases": [
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "mystrip-tag-cache", "database_id": "433e83b0-9ba1-4be5-82f5-26e575b10aaa" }
+  ],
+  // Routes, not custom domains: the zone still has the old (proxied) Vercel
+  // records, and routes let the Worker take over that traffic without
+  // touching them. Remove these routes to fall back to Vercel.
+  "routes": [
+    { "pattern": "mystrip.in/*", "zone_name": "mystrip.in" },
+    { "pattern": "www.mystrip.in/*", "zone_name": "mystrip.in" },
+    { "pattern": "cf-test.mystrip.in", "custom_domain": true }
+  ],
+  "vars": {
+    // Vercel sets this implicitly; Auth.js rejects every session call without it.
+    "AUTH_TRUST_HOST": "true"
+  },
+  "observability": { "enabled": true }
+}
