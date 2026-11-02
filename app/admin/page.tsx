@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { users, reviews, registrations, trips } from "@/lib/db/schema";
-import { eq, count, desc } from "drizzle-orm";
+import { eq, count, desc, sql } from "drizzle-orm";
 import { getAllDbTripsForAdmin } from "@/lib/db/trips";
 import { getAllPoisWithEventsForAdmin, type EntryFees } from "@/lib/db/pois";
 import { getAllAmbassadorsForAdmin } from "@/lib/db/ambassadors";
@@ -56,7 +56,10 @@ export default async function AdminPage() {
         whatsappNumber: registrations.whatsappNumber,
         guardianPhone: registrations.guardianPhone,
         collegeRegNumber: registrations.collegeRegNumber,
-        paymentScreenshot: registrations.paymentScreenshot,
+        // Just whether one exists: the images themselves (base64 in the row) now
+        // total more than the Neon HTTP driver's 64 MB response limit, so they
+        // load one at a time from /api/admin/registrations/[id]/screenshot.
+        hasScreenshot: sql<boolean>`${registrations.paymentScreenshot} is not null`,
         createdAt: registrations.createdAt,
         userName: users.fullName,
         userEmail: users.email,
@@ -74,7 +77,10 @@ export default async function AdminPage() {
         whatsappNumber: registrations.whatsappNumber,
         guardianPhone: registrations.guardianPhone,
         collegeRegNumber: registrations.collegeRegNumber,
-        paymentScreenshot: registrations.paymentScreenshot,
+        // Just whether one exists: the images themselves (base64 in the row) now
+        // total more than the Neon HTTP driver's 64 MB response limit, so they
+        // load one at a time from /api/admin/registrations/[id]/screenshot.
+        hasScreenshot: sql<boolean>`${registrations.paymentScreenshot} is not null`,
         createdAt: registrations.createdAt,
         userName: users.fullName,
         userEmail: users.email,

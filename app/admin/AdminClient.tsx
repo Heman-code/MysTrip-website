@@ -64,7 +64,7 @@ interface RegistrationRow {
   whatsappNumber: string | null;
   guardianPhone: string | null;
   collegeRegNumber: string | null;
-  paymentScreenshot: string | null;
+  hasScreenshot: boolean;
   createdAt: string;
   userName: string;
   userEmail: string;
@@ -604,13 +604,13 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
                 {registrations.map((rg) => (
                   <div key={rg.id} className="bg-white rounded-2xl border border-gray-100 p-6">
                     <div className="flex flex-col sm:flex-row items-start gap-5">
-                      {rg.paymentScreenshot && (
+                      {rg.hasScreenshot && (
                         <button
-                          onClick={() => setZoomedScreenshot(rg.paymentScreenshot)}
+                          onClick={() => setZoomedScreenshot(`/api/admin/registrations/${rg.id}/screenshot`)}
                           className="relative w-full sm:w-32 h-40 sm:h-32 rounded-xl overflow-hidden border border-gray-100 flex-shrink-0"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={rg.paymentScreenshot} alt="Payment screenshot" className="w-full h-full object-cover" />
+                          <img src={`/api/admin/registrations/${rg.id}/screenshot`} alt="Payment screenshot" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-black/0 hover:bg-black/20 transition-colors" />
                         </button>
                       )}
@@ -677,13 +677,13 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
                 {confirmedRegs.map((rg) => (
                   <div key={rg.id} className="bg-white rounded-2xl border border-gray-100 p-6">
                     <div className="flex flex-col sm:flex-row items-start gap-5">
-                      {rg.paymentScreenshot && (
+                      {rg.hasScreenshot && (
                         <button
-                          onClick={() => setZoomedScreenshot(rg.paymentScreenshot)}
+                          onClick={() => setZoomedScreenshot(`/api/admin/registrations/${rg.id}/screenshot`)}
                           className="relative w-full sm:w-32 h-40 sm:h-32 rounded-xl overflow-hidden border border-gray-100 flex-shrink-0"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={rg.paymentScreenshot} alt="Payment screenshot" className="w-full h-full object-cover" />
+                          <img src={`/api/admin/registrations/${rg.id}/screenshot`} alt="Payment screenshot" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-black/0 hover:bg-black/20 transition-colors" />
                         </button>
                       )}

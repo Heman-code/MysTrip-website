@@ -11,4 +11,7 @@ export default defineCloudflareConfig({
   incrementalCache: kvIncrementalCache,
   tagCache: d1NextTagCache,
   queue: memoryQueue,
+  // Serve ISR hits straight from KV without booting the Next.js server, which
+  // is most of the time-to-first-byte on a cached page. Must be off if PPR is ever used.
+  enableCacheInterception: true,
 });

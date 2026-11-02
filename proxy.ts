@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { referralClicks } from "@/lib/db/schema";
 import { REFERRAL_COOKIE, getActiveAmbassadorByCode } from "@/lib/referral";
@@ -7,7 +7,7 @@ import { isAdminRole } from "@/lib/admin-auth";
 
 const REFERRAL_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
-export default auth(async (req) => {
+const withAuth = auth(async (req) => {
   const isLoggedIn = !!req.auth;
   const { pathname, searchParams } = req.nextUrl;
 
@@ -48,6 +48,16 @@ export default auth(async (req) => {
     }
   }
 });
+
+// Public pages are served from the ISR cache for everyone, so an ordinary visit
+// to one shouldn't pay to decrypt a session it never reads. Only protected
+// paths and referred visits (?ref=) go through the full handler above.
+export default function proxy(req: NextRequest, event: NextFetchEvent) {
+  const { pathname, searchParams } = req.nextUrl;
+  const isPublic = pathname === "/" || (pathname.startsWith("/trips") && !pathname.endsWith("/register"));
+  if (isPublic && !searchParams.has("ref")) return NextResponse.next();
+  return (withAuth as unknown as (req: NextRequest, event: NextFetchEvent) => Promise<Response | void>)(req, event);
+}
 
 export const config = {
   matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/plan/:path*", "/trips/:path*"],

@@ -42,8 +42,6 @@ export interface StartPoint extends LatLng {
   time: string; // "HH:MM"
 }
 
-const MUST_SEE_BONUS_MINUTES = 15;
-
 export function parseTime(t: string): number {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
@@ -56,104 +54,117 @@ export function formatTime(mins: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-interface SimResult {
-  feasible: boolean;
+interface StopVisit {
+  arrival: number;
+  departure: number;
+  travel: number;
+  wait: number;
+}
+
+// Schedules one stop given when and where the traveler is free. Returns null
+// if the stop can't be fit, which also rules out every route with this prefix.
+function visitStop(stop: SequenceStop, currentTime: number, travel: number): StopVisit | null {
+  if (stop.openingHours.length === 0) return null;
+
+  const rawArrival = currentTime + travel;
+  const windows = stop.openingHours
+    .map((h) => ({ open: parseTime(h.open), close: parseTime(h.close) }))
+    .sort((a, b) => a.open - b.open);
+  const window = windows.find((w) => w.close > rawArrival);
+  if (!window) return null;
+
+  let arrival = Math.max(rawArrival, window.open);
+  if (arrival >= window.close) return null;
+
+  // A must-see event isn't just checked against wherever normal opening-hours
+  // waiting happened to land us — we actively wait for it, the way a traveler
+  // would time their visit around a fixed show rather than arrive and miss it.
+  const mustSeeEvents = stop.events.filter((e) => e.isMustSee);
+  if (mustSeeEvents.length > 0) {
+    const eventWindows = mustSeeEvents
+      .map((e) => ({ start: parseTime(e.startTime), end: parseTime(e.endTime) }))
+      .sort((a, b) => a.start - b.start);
+    const eventWindow = eventWindows.find((w) => w.end > arrival);
+    if (!eventWindow) return null; // every must-see window has already passed
+    arrival = Math.max(arrival, eventWindow.start);
+    if (arrival >= eventWindow.end || arrival >= window.close) return null;
+  }
+
+  const departure = arrival + stop.avgVisitDurationMinutes;
+  if (departure > window.close) return null;
+
+  return { arrival, departure, travel, wait: arrival - rawArrival };
+}
+
+interface BestRoute {
+  perm: SequenceStop[];
   arrivals: number[];
   departures: number[];
-  score: number;
+  cost: number;
 }
 
-function simulate(perm: SequenceStop[], start: StartPoint, travelTimeFn: TravelTimeFn): SimResult {
-  let currentLat = start.lat;
-  let currentLng = start.lng;
-  let currentTime = parseTime(start.time);
-  let totalTravel = 0;
-  let totalWait = 0;
-  let mustSeeHits = 0;
-  const arrivals: number[] = [];
-  const departures: number[] = [];
-
-  for (const stop of perm) {
-    if (stop.openingHours.length === 0) {
-      return { feasible: false, arrivals, departures, score: Infinity };
-    }
-
-    const travel = travelTimeFn({ lat: currentLat, lng: currentLng }, { lat: stop.lat, lng: stop.lng });
-    const rawArrival = currentTime + travel;
-    totalTravel += travel;
-
-    const windows = stop.openingHours
-      .map((h) => ({ open: parseTime(h.open), close: parseTime(h.close) }))
-      .sort((a, b) => a.open - b.open);
-    const window = windows.find((w) => w.close > rawArrival);
-    if (!window) {
-      return { feasible: false, arrivals, departures, score: Infinity };
-    }
-
-    let arrival = Math.max(rawArrival, window.open);
-    if (arrival >= window.close) {
-      return { feasible: false, arrivals, departures, score: Infinity };
-    }
-
-    // A must-see event isn't just checked against wherever normal opening-hours
-    // waiting happened to land us — we actively wait for it, the way a traveler
-    // would time their visit around a fixed show rather than arrive and miss it.
-    const mustSeeEvents = stop.events.filter((e) => e.isMustSee);
-    if (mustSeeEvents.length > 0) {
-      const eventWindows = mustSeeEvents
-        .map((e) => ({ start: parseTime(e.startTime), end: parseTime(e.endTime) }))
-        .sort((a, b) => a.start - b.start);
-      const eventWindow = eventWindows.find((w) => w.end > arrival);
-      if (!eventWindow) {
-        return { feasible: false, arrivals, departures, score: Infinity }; // every must-see window has already passed
-      }
-      arrival = Math.max(arrival, eventWindow.start);
-      if (arrival >= eventWindow.end || arrival >= window.close) {
-        return { feasible: false, arrivals, departures, score: Infinity };
-      }
-      mustSeeHits += 1;
-    }
-    totalWait += arrival - rawArrival;
-
-    const departure = arrival + stop.avgVisitDurationMinutes;
-    if (departure > window.close) {
-      return { feasible: false, arrivals, departures, score: Infinity };
-    }
-
-    arrivals.push(arrival);
-    departures.push(departure);
-    currentTime = departure;
-    currentLat = stop.lat;
-    currentLng = stop.lng;
-  }
-
-  return { feasible: true, arrivals, departures, score: totalTravel + totalWait - mustSeeHits * MUST_SEE_BONUS_MINUTES };
-}
-
-function permutations<T>(arr: T[]): T[][] {
-  if (arr.length <= 1) return [arr];
-  const result: T[][] = [];
-  for (let i = 0; i < arr.length; i++) {
-    const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
-    for (const p of permutations(rest)) {
-      result.push([arr[i], ...p]);
-    }
-  }
-  return result;
-}
-
+// Depth-first branch and bound over visit orders. A complete route visits every
+// must-see stop, so the must-see bonus is the same for all of them and the
+// objective reduces to minimising travel + wait. That cost only grows along a
+// route, so a prefix can be abandoned as soon as it's infeasible or already no
+// better than the best complete route, without ever losing the optimum. The
+// Worker has a tight CPU budget, and trying all 40,320 orders of a full
+// shortlist doesn't fit in it.
 function bestFeasiblePermutation(
   stops: SequenceStop[],
   start: StartPoint,
   travelTimeFn: TravelTimeFn
-): { perm: SequenceStop[]; sim: SimResult } | null {
-  let best: { perm: SequenceStop[]; sim: SimResult } | null = null;
-  for (const perm of permutations(stops)) {
-    const sim = simulate(perm, start, travelTimeFn);
-    if (sim.feasible && (!best || sim.score < best.sim.score)) {
-      best = { perm, sim };
+): BestRoute | null {
+  const n = stops.length;
+  const travelFromStart = stops.map((s) => travelTimeFn(start, s));
+  const travelBetween = stops.map((a) => stops.map((b) => travelTimeFn(a, b)));
+  // Cheapest possible way into each stop: the remaining stops must each still
+  // be reached somehow, which tightens the bound before any of them is tried.
+  const cheapestInto = stops.map((_, j) =>
+    Math.min(travelFromStart[j], ...stops.map((_, i) => (i === j ? Infinity : travelBetween[i][j])))
+  );
+
+  const used = new Array<boolean>(n).fill(false);
+  const order: number[] = [];
+  const arrivals: number[] = [];
+  const departures: number[] = [];
+  let best: BestRoute | null = null;
+
+  const search = (currentTime: number, cost: number, remainingBound: number) => {
+    if (order.length === n) {
+      best = {
+        perm: order.map((i) => stops[i]),
+        arrivals: [...arrivals],
+        departures: [...departures],
+        cost,
+      };
+      return;
     }
-  }
+
+    const last = order[order.length - 1];
+    for (let i = 0; i < n; i++) {
+      if (used[i]) continue;
+      const travel = order.length === 0 ? travelFromStart[i] : travelBetween[last][i];
+      const visit = visitStop(stops[i], currentTime, travel);
+      if (!visit) continue;
+
+      const nextCost = cost + visit.travel + visit.wait;
+      const nextBound = remainingBound - cheapestInto[i];
+      if (best && nextCost + nextBound >= (best as BestRoute).cost) continue;
+
+      used[i] = true;
+      order.push(i);
+      arrivals.push(visit.arrival);
+      departures.push(visit.departure);
+      search(visit.departure, nextCost, nextBound);
+      used[i] = false;
+      order.pop();
+      arrivals.pop();
+      departures.pop();
+    }
+  };
+
+  search(parseTime(start.time), 0, cheapestInto.reduce((sum, t) => sum + t, 0));
   return best;
 }
 
@@ -165,10 +176,9 @@ function leastSlackStop(stops: SequenceStop[]): SequenceStop {
   return stops.reduce((worst, s) => (slack(s) < slack(worst) ? s : worst));
 }
 
-// Exact brute-force permutation search: at the shortlist's capped size (≤8,
-// so ≤40,320 permutations) this is fast and provably optimal, and — unlike a
-// greedy nearest-neighbor pass — it won't strand a plan on a stop that's
-// about to close or miss a fixed-time event window entirely.
+// Exact search over the shortlist (capped at 8 stops): provably optimal and —
+// unlike a greedy nearest-neighbor pass — it won't strand a plan on a stop
+// that's about to close or miss a fixed-time event window entirely.
 export function computeSequence(
   allStops: SequenceStop[],
   start: StartPoint,
@@ -183,8 +193,8 @@ export function computeSequence(
       return {
         order: best.perm.map((stop, i) => ({
           poiId: stop.poiId,
-          arrival: formatTime(best.sim.arrivals[i]),
-          departure: formatTime(best.sim.departures[i]),
+          arrival: formatTime(best.arrivals[i]),
+          departure: formatTime(best.departures[i]),
         })),
         infeasible,
       };
