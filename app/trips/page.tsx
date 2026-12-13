@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default async function TripsPage() {
-  const dbTrips = await getCachedUpcomingTrips();
+  // Sundarone partnership is paused: its trips stay on /sundarone only, not in the calendar.
+  const dbTrips = await getCachedUpcomingTrips("mystrip");
   const allTrips = dbTrips.map(toTripCardData);
 
   const trekCount = allTrips.filter((t) => t.category === "trek").length;

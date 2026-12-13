@@ -123,7 +123,6 @@ export default function TripsClient({ allTrips }: { allTrips: TripCardData[] }) 
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
 
   const mysTrip = sorted.filter((t) => t.source === "mystrip");
-  const sundarone = sorted.filter((t) => t.source === "sundarone");
 
   return (
     <div className="bg-[#F9F7F4] min-h-screen">
@@ -164,25 +163,6 @@ export default function TripsClient({ allTrips }: { allTrips: TripCardData[] }) 
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {mysTrip.map((trip) => <TripCard key={trip.id} trip={trip} />)}
-            </div>
-          </section>
-        )}
-
-        {/* Sundarone Tribe trips */}
-        {sundarone.length > 0 && (
-          <section>
-            <div className="flex items-center gap-3 mb-2">
-              <span className="w-1 h-7 rounded-full flex-shrink-0" style={{ background: "#FF6016" }} />
-              <h2 className="text-xl sm:text-2xl font-bold text-gray-900" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-                Sundarone Tribe
-              </h2>
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-500">
-                {sundarone.length} trips
-              </span>
-            </div>
-            <p className="text-xs text-gray-400 mb-6 ml-4">Exclusively for Sundarone Hostel residents · Managed by MysTrip</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sundarone.map((trip) => <TripCard key={trip.id} trip={trip} />)}
             </div>
           </section>
         )}

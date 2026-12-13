@@ -147,7 +147,7 @@ export default function WhyMysTrip() {
           </div>
           <div className="flex-shrink-0">
             <p className="text-xs sm:text-sm text-green-200 text-center md:text-right leading-relaxed max-w-xs">
-              2 national awards. 900+ students.<br />
+              2 national awards. 1600+ students. 35+ trips.<br />
               12,500 ft summited. Zero compromises.
             </p>
           </div>

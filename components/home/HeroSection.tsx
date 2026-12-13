@@ -152,10 +152,10 @@ export default function HeroSection() {
             style={{ borderColor: "rgba(255,255,255,0.1)", animationDelay: "0.55s" }}
           >
             {[
-              { num: "900+", label: "Students" },
+              { num: "1600+", label: "Students" },
               { num: "2", label: "National Awards" },
               { num: "12,500 ft", label: "Summited" },
-              { num: "17+", label: "Trips Done" },
+              { num: "35+", label: "Trips Done" },
             ].map((s) => (
               <div key={s.label}>
                 <p className="text-xl sm:text-2xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>{s.num}</p>

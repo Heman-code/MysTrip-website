@@ -61,10 +61,10 @@ const galleryPhotos = [
 ];
 
 const stats = [
-  { num: "900+", label: "Tribe Members" },
+  { num: "1600+", label: "Tribe Members" },
   { num: "2", label: "National Awards" },
   { num: "12,500 ft", label: "Summited" },
-  { num: "17+", label: "Trips Done" },
+  { num: "35+", label: "Trips Done" },
 ];
 
 export default function AboutPage() {

@@ -94,7 +94,7 @@ export default async function RootLayout({
 }) {
   // The popup/sticky bar are optional extras — if the DB is down, render the
   // page without them rather than failing every route that shares this layout.
-  const upcomingTrips = (await getCachedUpcomingTrips(undefined, 2).catch((err) => {
+  const upcomingTrips = (await getCachedUpcomingTrips("mystrip", 2).catch((err) => {
     console.error("Failed to load upcoming trips for layout", err);
     return [];
   })).map(toTripCardData);

@@ -8,7 +8,8 @@ import ComingSoon from "@/components/home/ComingSoon";
 import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
 
 export default async function HomePage() {
-  const dbTrips = await getCachedUpcomingTrips();
+  // Sundarone partnership is paused: its trips stay on /sundarone only, not in the calendar.
+  const dbTrips = await getCachedUpcomingTrips("mystrip");
   const allTrips = dbTrips.map(toTripCardData);
 
   return (
