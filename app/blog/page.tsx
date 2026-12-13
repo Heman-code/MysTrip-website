@@ -5,6 +5,8 @@ import { ArrowRight, PenLine } from "lucide-react";
 export const metadata: Metadata = {
   title: "Blog — Coming Soon",
   description: "Trip stories, guides, and behind-the-scenes from the MysTrip tribe. Coming soon.",
+  // Placeholder page: keep it out of search results until there are posts.
+  robots: { index: false, follow: true },
 };
 
 export default function BlogPage() {

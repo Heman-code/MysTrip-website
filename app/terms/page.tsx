@@ -3,7 +3,8 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: "The terms that cover booking and joining a MysTrip or Sundarone Tribe trip.",
+  description: "The terms that cover booking and joining a MysTrip trip.",
+  alternates: { canonical: "https://www.mystrip.in/terms" },
 };
 
 const sections = [

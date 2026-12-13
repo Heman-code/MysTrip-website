@@ -4,6 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How MysTrip collects, uses, and protects your information.",
+  alternates: { canonical: "https://www.mystrip.in/privacy" },
 };
 
 const sections = [

@@ -63,7 +63,9 @@ export const metadata: Metadata = {
     "Jaipur student trips",
     "Jaipur trekking group",
     "upcoming trips Jaipur",
-    "Sundarone Tribe",
+    "MUJ trips",
+    "Udaipur trip from Jaipur",
+    "Himalayan trek from Jaipur",
     "Aravali treks",
     "weekend trips from Jaipur",
   ],
@@ -74,7 +76,7 @@ export const metadata: Metadata = {
     siteName: "MysTrip",
     locale: "en_IN",
     type: "website",
-    images: [{ url: "/trips/hero-udaipur-cliff-group-2.webp", width: 1200, height: 630, alt: "MysTrip travellers on a trip" }],
+    images: [{ url: "/trips/hero-udaipur-cliff-group-2.webp", width: 1920, height: 1280, alt: "MysTrip travellers on a trip" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -82,7 +84,6 @@ export const metadata: Metadata = {
     description: "Not a tour. Not a package. A bunch of strangers who become your people.",
     images: ["/trips/hero-udaipur-cliff-group-2.webp"],
   },
-  alternates: { canonical: "https://www.mystrip.in" },
   robots: { index: true, follow: true },
   metadataBase: new URL("https://www.mystrip.in"),
 };

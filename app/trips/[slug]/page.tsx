@@ -39,6 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `${BASE_URL}/trips/${trip.slug}`,
       images: trip.coverImage ? [{ url: trip.coverImage }] : undefined,
     },
+    twitter: {
+      card: "summary_large_image",
+      title: `${trip.title} | MysTrip`,
+      description: trip.shortDescription ?? undefined,
+      images: trip.coverImage ? [trip.coverImage] : undefined,
+    },
   };
 }
 
@@ -94,7 +100,7 @@ export default async function TripDetailPage({ params }: Props) {
       "@type": "Offer",
       price: basePrice,
       priceCurrency: "INR",
-      availability: trip.registrationOpen ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+      availability: canRegister ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
       url: `${BASE_URL}/trips/${trip.slug}`,
       validFrom: trip.createdAt ? new Date(trip.createdAt).toISOString() : undefined,
     },

@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const poi = await getPoiBySlug(slug);
   if (!poi) return {};
   return {
-    title: `${poi.name} — Jaipur | MysTrip`,
+    title: `${poi.name} — Jaipur`,
     description: poi.shortDescription ?? undefined,
   };
 }

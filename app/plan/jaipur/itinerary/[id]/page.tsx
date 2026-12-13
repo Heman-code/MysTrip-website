@@ -8,7 +8,7 @@ import { toPoiCardData } from "@/lib/db/pois";
 import ItineraryClient from "./ItineraryClient";
 
 export const metadata: Metadata = {
-  title: "Your Jaipur Itinerary — MysTrip",
+  title: "Your Jaipur Itinerary",
 };
 
 interface PageProps {

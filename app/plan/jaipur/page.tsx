@@ -6,7 +6,7 @@ import { getOrCreateDraftItinerary, getItineraryStops } from "@/lib/db/itinerari
 import JaipurMapClient from "./JaipurMapClient";
 
 export const metadata: Metadata = {
-  title: "Plan Your Jaipur Day — MysTrip",
+  title: "Plan Your Jaipur Day",
   description: "Pick the places you want to see in Jaipur and let MysTrip work out the best order to visit them in.",
 };
 
