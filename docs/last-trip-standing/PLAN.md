@@ -1,0 +1,152 @@
+# Last Trip Standing — Build Plan
+
+Source of truth: "Last Trip Standing — Story & Question Bible" (Tab 1.docx, 14 Dec 2026).
+Live window: 20 Dec 2026 → 31 Dec 2026 23:59 IST. Live draw: 1 Jan 2027.
+Build window: 15 Dec → 19 Dec (5 days). Everything below is sized to that.
+
+---
+
+## 1. Rules I follow while building (non-negotiable)
+
+1. **The doc is the spec.** If the doc is silent or contradicts itself, I stop and ask. Every answer goes in §4 "Decision log" before code changes.
+2. **The server decides everything.** The browser only ever gets what the player must see *right now*: question text and four option labels. Never outcome codes, flags, which option is SAFE, who is bitten, who holds the vial, other people's votes, or clue sources. All of that stays in the database until the reveal.
+3. **Every doc rule gets a test** that names the doc section it checks. No rule is "done" until its test passes.
+4. **Phase gates.** A phase is finished only when its gate (§3) is fully green. I don't start the next phase with a red gate.
+5. **Database changes are additive only.** New tables and new nullable columns. Nothing existing is dropped or renamed. I show you the SQL before it runs, and a Neon branch (backup) is made first.
+6. **Nothing reaches mystrip.in without your OK.** Rollout uses the 0% → test → 100% Worker version split we used on 13 Dec.
+7. **Free-plan budget is a hard limit.** Workers Free: 100k requests/day, 10 ms CPU per request, 3 MiB bundle. Neon free compute. Upstash free commands. Each phase measures what it costs.
+8. **No secrets or personal data in code, logs, commits or URLs.** `users-export.csv` (untracked, contains user data) is never committed.
+9. **Read the Next 16 docs in `node_modules/next/dist/docs/` before using any Next API** (per AGENTS.md).
+10. **One branch, one commit per phase**, no push without asking.
+
+---
+
+## 2. Phases
+
+### Phase 0 — Spec freeze (15 Dec, morning)
+- Settle the open questions in §5 with you.
+- Turn the doc into data: `lib/game/content/*.ts` — 63 core questions, MUJ pack (14), 11 locations, cold opens, death lines, clue cards, reveal lines, titles, badges. Typed, so a typo in an outcome code fails the build.
+- **Gate:** a content linter passes (see Phase 1) and you sign off on the decision log.
+- **Status (14 Dec):** content transcribed (63 core + 14 GHS = 77 questions, 11 locations, all story text). Checker: 0 errors, 36 writing warnings → `CONTENT-CHANGES.md` §B. Tests: `npm run test:game`. Report: `npm run game:content`.
+
+### Phase 1 — Game engine, no database (15–16 Dec)
+Pure TypeScript functions in `lib/game/engine/`, no I/O, so they can be tested exhaustively:
+- Question selection (one per chapter, 60% location pack / 40% core, no repeat from the player's last game).
+- Outcome resolution: SAFE / HIT / FATAL, hearts (start 3, die at 0), Chapter 4 QUIET/LOUD table, Chapter 5 item check, Chapter 7 stranger effect (HELPED turns HIT→SAFE; LOCKED −1 heart first), timer timeout.
+- Flags: NOISE, ITEM, VIAL, STRANGER, SCRATCHED, TELLs, LIAR/CONFESSED.
+- Bite roll (30%, at most one per squad), Council clue picking (1–2 liar cards when there is a liar, red-herring fill), vote tally, duo logic, draw eligibility table, survival rate, squad title, badges.
+- Placeholder filling for all 11 locations.
+- **Content linter** (checks the doc's own rules automatically): every question has 4 options; ≥1 SAFE for everyone; no FATAL in Ch 1–2; every Ch 2 question offers all 4 items; every Ch 5 question has exactly one "Use what you took" and one item-free HIT; word limits (question <45, option <12, death line <30); no gore words; no Hinglish in options; every placeholder resolves in every location.
+- **Simulation:** 100,000 random squads. Must reproduce the doc's numbers: bite rate ≈51% duos / 66% trios / 76% fours (minus players already dead), full-squad vial ≈45–50%, zero deaths in Ch 1–2, survival-rate values only in {0, 25, 33, 50, 67, 75, 100}. Report also gives death rate per chapter so we can tune Chapter 5 harshness (open decision in the doc).
+- **Gate:** all unit tests + linter + simulation green; I send you the simulation report.
+
+### Phase 2 — Database (16 Dec)
+New tables (names final in Phase 0): `game_squads`, `game_squad_members`, `game_runs` (one per player per squad), `game_answers`, `game_votes`, `game_share_claims`, `game_draws`. New nullable columns on `users` for year, branch, registration number, WhatsApp.
+Protections built into the schema, not just the code:
+- One bite per squad (partial unique index), max 4 members (checked inside a transaction with a row lock), one vote per member, one answer per question per run (so a double-tap can't answer twice).
+- **Gate:** migration SQL reviewed by you → applied to a Neon branch first → tests run against it → applied to main DB.
+
+### Phase 3 — Sign-in and profile (16–17 Dec)
+- Add Google login next to the current email login (today the site has email + password only). Same email = same account, so existing users keep their trips and coupons.
+- Profile completion screen: name, year, branch, registration number, WhatsApp. Validation on the server. Privacy page updated to say what we collect and why.
+- **Gate:** sign-in works for a new Google user, an existing email user, and a user who has both; existing login, dashboard and booking flow still work (regression check).
+
+### Phase 4 — Game API (17 Dec)
+Small set of endpoints, each one: checks the session, checks the player is a member of *that* squad, validates input, is rate-limited, and returns only display data.
+- Squad: create, join by code, lock, leave (before lock), status.
+- Play: get current question, answer. The 15-second timer is enforced on the server (question issued-at time stored; answers after 15 s + small network grace count as "You froze").
+- Council: get clue cards, vote. Reveal: get result (only after Council is closed).
+- Deadline handling for 31 Dec 23:59 (unvoted → Trust everyone; unlocked squads expire) done when a squad is next read, plus a Cloudflare cron trigger as backup.
+- **Gate:** API tests for every endpoint, including attacks: another squad's ID, answering twice in parallel, answering a question you weren't given, joining a full squad from 5 phones at once, voting before Council opens, reading the reveal early. Inspect every response for leaked fields.
+
+### Phase 5 — Player screens (17–18 Dec)
+Opening (3 screens, shown before login), lobby (create / join / share code), chapter flow (title card → cold open → question with timer → HIT/FATAL effects), personal end screen with finished/not-finished ticks, sound (off until "Play with sound", mute always visible, each loop <200 KB), vibration on Android.
+- Built as one client page that talks to the API once per answer, so a full game is about 20 requests, not 100.
+- **Gate:** full game played in the browser pane on mobile size; tested on a real low-end Android and an iPhone; no layout jump, no stuck state after refresh mid-chapter, works on slow 3G throttling.
+
+### Phase 6 — Council, reveal and squad card (18 Dec)
+Clue cards, private vote (3–4) or duo question (including the liar's decoy question), tap-through reveal, per-member fate lines, 1080×1920 squad card drawn in the browser (no server cost), Share to story via the phone's share sheet with download fallback.
+- **Gate:** each row of the doc's eligibility tables played end to end with test squads; card checked on Instagram on Android and iPhone.
+
+### Phase 7 — Admin and draw (18–19 Dec)
+Admin page: live counts, squads, share-claim review, eligibility export, weighted squad draw with a recorded random seed (so the draw can be shown to be fair), "already won" exclusion, coupon issuing (Rs 100 for finishers, prize coupons for winners).
+- **Gate:** dry-run draw on test data; coupons apply at checkout and can't be stacked.
+
+### Phase 8 — Hardening and play-test (19 Dec)
+- Security review of the whole diff; leak audit of every API response; rate-limit check.
+- Load test against a 0%-traffic Worker version: 300 simulated players at once; measure requests per game, CPU per request, DB time. Confirm we stay inside free limits at our target player count.
+- Internal play-test with 3–4 real squads; tune bite % / Chapter 5 if the doc's play-test rule says so.
+- Kill switch (`GAME_ENABLED`) to pause the game without a redeploy.
+- **Gate:** you play a full squad game on production-like data and say go.
+
+### Phase 9 — Launch and run (20 Dec → 1 Jan)
+- Deploy with the version split; promote to 100% on your OK.
+- Daily check: errors, request count vs free limit, stuck squads, share claims.
+- 31 Dec 23:59: deadline closes; 1 Jan: draw from the admin page.
+
+---
+
+## 3. Verification loop (run at every gate)
+
+1. `npx tsc --noEmit` — no type errors.
+2. `npx eslint app components lib` — clean.
+3. Unit + API tests — all green, including the doc-rule tests.
+4. `npm run build` — succeeds.
+5. `npx wrangler deploy --dry-run` — bundle under 3 MiB gzip (currently ~2.4 MiB; the game must stay small).
+6. Browser check in the preview pane: the feature, plus the home page, login, dashboard and a trip registration page (to prove nothing else broke).
+7. Leak check: read every new API response and confirm no hidden field is in it.
+8. Update §4 and the checklist below, then commit.
+
+If any step fails: fix, then restart the loop from step 1.
+
+---
+
+## 4. Decision log
+
+| # | Question | Decision | Date |
+|---|----------|----------|------|
+| 1 | Login | Add Google login; link existing email accounts by email. Hemant creates the Google OAuth client. | 2026-12-14 |
+| 2 | Instagram share bonus | Player submits IG handle after sharing; admin ticks it off against @mystrip.in story mentions. | 2026-12-14 |
+| 3 | Unfinished members at 31 Dec 23:59 | Count as "didn't make it", not eligible; Council closes and squad is revealed; others stay eligible. | 2026-12-14 |
+| 4 | Squads per person | Unlimited play; only a player's first 5 revealed squads count toward the draw. | 2026-12-14 |
+| 5 | Timer timeout flags | Ch 1 → LOUD; Ch 2 → no item (fails every Ch 5 item check, no VIAL); Ch 3 → IGNORED; Ch 6/7 → no TELL; Bite scene has no timer. Timeout always costs 1 heart ("You froze."). | 2026-12-14 |
+| 6 | Duo, both clean | Both answer; if either picks Leave, the "Clean / Leave" row applies (neither stays in the draw). | 2026-12-14 |
+| 7 | Confessed player holding the vial | Cured — "any squad member" includes themselves. | 2026-12-14 |
+| 8 | Non-blocking proposals 8–12 in §5 | Accepted as proposed. | 2026-12-14 |
+
+---
+
+## 5. Gaps and contradictions found in the doc (need answers)
+
+**Blocking (needed before Phase 1/2):**
+1. **Login.** The site has email + password only; the doc says Google login. Adding Google needs a Google Cloud OAuth client (you create it; I can't). Add Google, or keep the existing login?
+2. **Instagram share bonus (+1 per member, up to +4).** There's no way for the website to check someone's Instagram story automatically. Options: player submits their IG handle and you tick it off against @mystrip.in's story mentions in admin; or upload a screenshot; or drop the bonus.
+3. **Members who never finish.** The Council waits for everyone, and the doc never says what happens at 31 Dec 23:59 if someone hasn't finished Chapter 7. Proposal: unfinished members count as "died / didn't finish", the Council closes, the squad is revealed, and the unfinished member isn't eligible.
+4. **Squads per person.** Doc leaves it open. With no cap, one person with friends' accounts can make many squads. Proposal: cap at 5 *revealed* squads per player for the draw (they can still play more for fun).
+5. **Timer timeout = "You froze" + lose a heart.** What flag does a timeout set? Proposal: Ch 1 → LOUD; Ch 2 → no item (fails every Ch 5 item check); Ch 3 → IGNORED; Ch 6 → no TELL; Bite scene → no timer (it's the key moment).
+6. **Duo where both are clean.** The table has one answer per partner but both play. Proposal: both answer; if either chooses Leave, the leaver's row applies ("Neither").
+7. **Does a confessed bitten player's own vial cure them?** Doc says "any squad member holds VIAL". Proposal: yes, including themselves.
+
+**Non-blocking (I'll use the proposal unless you say otherwise):**
+8. `{local}` is listed as a placeholder but the location table has no column for it. Proposal: drop it.
+9. SCRATCHED is set in Ch 3 (3.1, 3.9) too, not only Ch 4–5 as the table says, and the doc gives no clue-card text for it. Proposal: two red-herring lines like "Someone's sleeve was torn."
+10. "Nudge on WhatsApp" — showing squadmates' WhatsApp numbers to each other would leak them. Proposal: the button opens WhatsApp with a pre-written message and the squad link; the player picks the friend themselves.
+11. Coupons: the current coupon system is percentage-only, one per user. Contest coupons are flat amounts (Rs 100/200/1,000) and "one coupon per booking". Needs a new coupon type; checked against current checkout so stacking is impossible.
+12. Squad card names: show first names only on the public card.
+13. Contest terms page (eligibility, dates, draw method, prizes, no purchase needed). The doc doesn't include one; you should have one before launch.
+14. Doc's own open decisions (mascot name, game name, MUJ check, winner can't travel 14–17 Jan, bite %, Ch 5 harshness, Hinglish level, GHS block names) — still need your answers; bite % and Ch 5 can wait for the play-test.
+
+---
+
+## 6. Free-plan budget (to be measured in Phase 8)
+
+- Per game (target): ~20 API requests + page load; static assets don't count against the 100k/day request limit.
+- 100k requests/day ≈ 3,000–4,000 full games per day with page views on top. If we approach 70%, I'll tell you before it breaks, not after.
+- Squad card is drawn in the browser, never on the server.
+
+## 7. Ideas to get more people playing (within the doc's rules)
+
+- Invite link `mystrip.in/play/<code>` with a rich WhatsApp/Instagram preview image, so a squad code spreads by link, not by typing.
+- The opening scene is public and fast (no login), so a shared link hooks people before asking them to sign in.
+- Push / WhatsApp-share reminders to squadmates who haven't finished (the Council waits for them, so this is what turns starts into reveals).
+- A public "squads revealed so far" counter on the home page banner (no names).
