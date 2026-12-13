@@ -57,8 +57,12 @@ export interface Ch4Option {
 export interface Ch5UseOption {
   kind: "use";
   label: string;
-  /** Outcome when the player's ITEM is not the question's key item. */
-  onMiss: Exclude<Outcome, "SAFE">;
+  /**
+   * Outcome when the player's ITEM is not the question's key item. Always HIT
+   * (DESIGN-DECISIONS.md G15): the Chapter 2 grab is blind, so it may cost a
+   * heart but never a life on its own.
+   */
+  onMiss: "HIT";
   /** Overrides the failure template when present. */
   line?: string;
 }
@@ -79,6 +83,8 @@ export interface TellOption {
   outcome: Outcome;
   tell?: string;
   line?: string;
+  /** Chapter 7.4: the player hands over their Chapter 2 item (and any VIAL). */
+  tradesItem?: true;
 }
 
 interface QuestionBase<O> {

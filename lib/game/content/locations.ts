@@ -43,18 +43,18 @@ export const LOCATIONS: readonly LocationRow[] = [
     id: "jaisalmer", name: "Jaisalmer", weight: 98, secret: false, hostPronoun: "he",
     mood: "cold desert wind",
     fill: {
-      location: "Jaisalmer", stay: "desert camp near Sam", host: "camp owner",
+      location: "Jaisalmer", stay: "desert camp lodge near Sam", host: "camp owner",
       street: "the dunes between the tents", landmark: "the fort's main gate",
-      ride: "a camel cart and one old Gypsy", weather: "desert wind",
+      ride: "an old Gypsy", weather: "desert wind",
     },
   },
   {
     id: "kashmir", name: "Kashmir", weight: 98, secret: false, hostPronoun: "he",
     mood: "freezing fog over the lake",
     fill: {
-      location: "Kashmir", stay: "houseboat lodge on Dal Lake", host: "houseboat owner",
+      location: "Kashmir", stay: "lakeside lodge on Dal Lake", host: "houseboat owner",
       street: "the floating walkway", landmark: "the Shankaracharya Temple steps",
-      ride: "a shikara", weather: "fog over the lake",
+      ride: "a tourist cab", weather: "fog over the lake",
     },
   },
   {

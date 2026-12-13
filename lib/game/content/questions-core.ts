@@ -127,7 +127,7 @@ export const CORE: ChapterPools = {
       options: [
         { label: "Candle and a lighter", outcome: "SAFE", item: "LIGHT", itemName: "candle" },
         { label: 'A spare key on a keychain that says "Store room"', outcome: "SAFE", item: "KEY", itemName: "spare key" },
-        { label: 'A trekking first-aid pouch with a vial marked "Do not use unless" (the rest is torn off)', outcome: "SAFE", item: "MED", itemName: "first-aid pouch", vial: true },
+        { label: 'A first-aid pouch, its vial labelled "Do not use unless—"', outcome: "SAFE", item: "MED", itemName: "first-aid pouch", vial: true },
         { label: "A trekking pole", outcome: "SAFE", item: "TOOL", itemName: "trekking pole" },
       ],
     },
@@ -137,7 +137,7 @@ export const CORE: ChapterPools = {
       options: [
         { label: "A camping lantern", outcome: "SAFE", item: "LIGHT", itemName: "camping lantern" },
         { label: 'A bunch of random keys "just in case"', outcome: "SAFE", item: "KEY", itemName: "bunch of random keys" },
-        { label: "Painkillers, ORS, and a strange little vial from a pharmacy in {location}", outcome: "SAFE", item: "MED", itemName: "strip of painkillers", vial: true },
+        { label: "Painkillers, ORS and a strange little vial from a local chemist", outcome: "SAFE", item: "MED", itemName: "strip of painkillers", vial: true },
         { label: "Duct tape and a hammer", outcome: "SAFE", item: "TOOL", itemName: "hammer" },
       ],
     },
@@ -157,7 +157,7 @@ export const CORE: ChapterPools = {
       options: [
         { label: "Their torch, still working", outcome: "SAFE", item: "LIGHT", itemName: "torch" },
         { label: "Their bike key and a gate key on one ring", outcome: "SAFE", item: "KEY", itemName: "bike key" },
-        { label: 'A medical kit with a vial and a note: "for bites only"', outcome: "SAFE", item: "MED", itemName: "medical kit", vial: true },
+        { label: 'A medical kit, a vial, and a note: "for bites only"', outcome: "SAFE", item: "MED", itemName: "medical kit", vial: true },
         { label: "A folding shovel", outcome: "SAFE", item: "TOOL", itemName: "folding shovel" },
       ],
     },
@@ -176,7 +176,7 @@ export const CORE: ChapterPools = {
       text: "The reception desk is empty. The drawer is half open.",
       options: [
         { label: "A torch with fresh batteries", outcome: "SAFE", item: "LIGHT", itemName: "torch" },
-        { label: "The master key for every door in the {stay}", outcome: "SAFE", item: "KEY", itemName: "master key" },
+        { label: "The master key for every door here", outcome: "SAFE", item: "KEY", itemName: "master key" },
         { label: "The {host}'s medicine box, with one unlabelled vial", outcome: "SAFE", item: "MED", itemName: "medicine box", vial: true },
         { label: "A crowbar from under the desk", outcome: "SAFE", item: "TOOL", itemName: "crowbar" },
       ],
@@ -298,7 +298,7 @@ export const CORE: ChapterPools = {
       id: "4.1",
       text: "{Street} is empty. Too empty. You have to cross it.",
       options: [
-        { label: "Walk slowly through the shadows", quiet: "SAFE", loud: "HIT", loudLine: "STANDARD" },
+        { label: "Go through a building, shutting each door behind you", quiet: "SAFE", loud: "SAFE" },
         { label: "Sprint across", quiet: "HIT", loud: "HIT", line: "Running in chappals at 3 AM. All of {street} heard it." },
         { label: "Hide behind a parked car and wait", quiet: "SAFE", loud: "FATAL", loudLine: "STANDARD" },
         { label: "Take {ride}", quiet: "HIT", loud: "SAFE", quietLine: "You were invisible. Then you started an engine." },
@@ -331,7 +331,7 @@ export const CORE: ChapterPools = {
         { label: "Freeze until it stops", quiet: "SAFE", loud: "HIT", loudLine: "STANDARD" },
         { label: "Give it a biscuit", quiet: "SAFE", loud: "SAFE" },
         { label: "Shout at it to shut up", quiet: "HIT", loud: "HIT", line: "You out-barked the dog. Congratulations." },
-        { label: "Run", quiet: "HIT", loud: "SAFE" },
+        { label: "Run", quiet: "HIT", loud: "SAFE", quietLine: "You ran from a dog. The dog loved that. Everything that heard the chase loved it more." },
       ],
     },
     {
@@ -346,11 +346,11 @@ export const CORE: ChapterPools = {
     },
     {
       id: "4.6",
-      text: "{Ride} sits by the road with the keys still in it.",
+      text: "{Ride} is parked by the road with the keys still in it.",
       options: [
         { label: "Start it and go", quiet: "HIT", loud: "SAFE", quietLine: "The engine woke up the whole street. Including the street." },
         { label: "Push it silently downhill before starting it", quiet: "SAFE", loud: "SAFE" },
-        { label: "Hide inside and lock it", quiet: "SAFE", loud: "FATAL", loudLine: "You locked yourself in a metal box with everything that followed your noise." },
+        { label: "Crouch behind it and wait", quiet: "SAFE", loud: "FATAL", loudLine: "You hid behind {ride}. Everything that followed your noise knew exactly where to look." },
         { label: "Honk to call other survivors", quiet: "HIT", loud: "HIT", line: "Honking at 3 AM. Even the zombies were offended." },
       ],
     },
@@ -361,7 +361,7 @@ export const CORE: ChapterPools = {
         { label: "Hold hands in a chain and move slowly", quiet: "SAFE", loud: "HIT", loudLine: "STANDARD" },
         { label: "Split up to cover more ground", quiet: "HIT", loud: "HIT", line: "Never split up. Every movie has told you this." },
         { label: "Wait in a doorway until it clears", quiet: "SAFE", loud: "FATAL", loudLine: "STANDARD" },
-        { label: "Jog towards the nearest streetlight", quiet: "HIT", loud: "SAFE" },
+        { label: "Duck into the nearest building and shut the door", quiet: "SAFE", loud: "SAFE" },
       ],
     },
     {
@@ -380,7 +380,7 @@ export const CORE: ChapterPools = {
       options: [
         { label: "Duck into a narrow lane and hold your breath", quiet: "SAFE", loud: "FATAL", loudLine: "STANDARD" },
         { label: "Turn around and face it", quiet: "HIT", loud: "HIT", line: "Brave. Not smart, but brave." },
-        { label: "Keep running towards the lights", quiet: "HIT", loud: "SAFE" },
+        { label: "Keep running towards the lights", quiet: "HIT", loud: "SAFE", quietLine: "You'd been quiet all night. Then you sprinted towards the brightest spot on the street." },
         { label: "Climb the nearest wall", quiet: "SAFE", loud: "SAFE" },
       ],
     },
@@ -392,7 +392,7 @@ export const CORE: ChapterPools = {
       id: "5.1", keyItem: "LIGHT",
       text: "The only way forward is a pitch-black underpass. Something is breathing in there.",
       options: [
-        { kind: "use", label: "Use what you took from the room", onMiss: "FATAL" },
+        { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
         { label: "Feel your way along the wall", outcome: "HIT", scratched: true, line: "Something felt its way along you, too." },
         { label: "Run through it as fast as you can", outcome: "FATAL", line: "Running blind into a breathing tunnel. Bold." },
         { label: "Use your phone screen as a light", outcome: "HIT", line: "Two percent battery. It died halfway, and so nearly did you." },
@@ -404,8 +404,8 @@ export const CORE: ChapterPools = {
       options: [
         { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
         { label: "Call out to the survivors", outcome: "FATAL", line: "They answered. So did the basement's other guests." },
-        { label: "Count the steps by touch", outcome: "HIT" },
-        { label: "Wait for your eyes to adjust", outcome: "HIT" },
+        { label: "Count the steps by touch", outcome: "HIT", line: "Step eleven was missing. You found out personally." },
+        { label: "Wait for your eyes to adjust", outcome: "HIT", line: "Your eyes adjusted. Theirs never needed to." },
       ],
     },
     {
@@ -422,10 +422,10 @@ export const CORE: ChapterPools = {
       id: "5.4", keyItem: "KEY",
       text: "A locked gate. On the other side, the road to {landmark}. Behind you, they're coming.",
       options: [
-        { kind: "use", label: "Use what you took from the room", onMiss: "FATAL" },
+        { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
         { label: "Climb over the gate", outcome: "HIT", scratched: true, line: "You made it over. Your jeans did not." },
         { label: "Shake the gate until the lock breaks", outcome: "FATAL", line: "The lock was fine. You were not." },
-        { label: "Look for another way round", outcome: "HIT" },
+        { label: "Look for another way round", outcome: "HIT", line: "The other way round went right past them." },
       ],
     },
     {
@@ -435,20 +435,20 @@ export const CORE: ChapterPools = {
         // The Bible's special line ("Remember the ROOF key? Someone in Chapter 2
         // took the power bank instead...") only fits a player who took the
         // power bank, so the standard failure template is used instead.
-        { kind: "use", label: "Use what you took from the room", onMiss: "FATAL" },
-        { label: "Break the small window next to it", outcome: "HIT", scratched: true },
-        { label: "Hide in the stairwell and hope", outcome: "FATAL" },
-        { label: "Go back down and find another floor", outcome: "HIT" },
+        { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
+        { label: "Break the small window next to it", outcome: "HIT", scratched: true, line: "The glass broke loudly. Your sleeve caught on the way through." },
+        { label: "Hide in the stairwell and hope", outcome: "FATAL", line: "Stairwells have two ends. They came up both." },
+        { label: "Go back down and find another floor", outcome: "HIT", line: "Every other floor had the same idea as you. And worse company." },
       ],
     },
     {
       id: "5.6", keyItem: "MED",
-      text: "Your friend slipped and cut their leg badly. They can't keep up, and the smell of blood draws attention.",
+      text: "Your friend slipped and hurt their leg badly. They can't keep up, and every limping step is loud.",
       options: [
         { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
-        { label: "Tie your scarf around it tightly", outcome: "HIT" },
+        { label: "Tie your scarf around it tightly", outcome: "HIT", line: "A scarf is not a bandage. The limp got worse, and louder." },
         { label: "Leave them and go for help", outcome: "FATAL", line: "Help never came. Neither did you, back." },
-        { label: "Carry them on your back", outcome: "HIT" },
+        { label: "Carry them on your back", outcome: "HIT", line: "Two people, one pair of legs. Yours gave out first." },
       ],
     },
     {
@@ -456,17 +456,17 @@ export const CORE: ChapterPools = {
       text: "You twisted your ankle jumping a wall. Every step hurts.",
       options: [
         { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
-        { label: "Keep walking on it", outcome: "HIT" },
+        { label: "Keep walking on it", outcome: "HIT", line: "You walked on a twisted ankle. Your ankle disagreed, loudly." },
         { label: "Sit and rest for a while", outcome: "FATAL", line: "You rested. They didn't." },
-        { label: "Ask a friend to support you", outcome: "HIT" },
+        { label: "Ask a friend to support you", outcome: "HIT", line: "Three working legs between two people. Slow ones." },
       ],
     },
     {
       id: "5.8", keyItem: "TOOL",
       text: "One of them has your friend pinned against a wall. You have about three seconds.",
       options: [
-        { kind: "use", label: "Use what you took from the room", onMiss: "FATAL" },
-        { label: "Pull your friend away by the arm", outcome: "HIT", scratched: true },
+        { kind: "use", label: "Use what you took from the room", onMiss: "HIT" },
+        { label: "Pull your friend away by the arm", outcome: "HIT", scratched: true, line: "Your friend came free. Your sleeve didn't." },
         { label: "Scream to distract it", outcome: "HIT", line: "It was distracted. So were the twelve behind it." },
         { label: "Freeze", outcome: "FATAL", line: "Three seconds is not much. You used all of them." },
       ],
@@ -502,7 +502,7 @@ export const CORE: ChapterPools = {
         { label: "Give the seat to your friend", outcome: "HIT", line: "You walked. It was a long walk." },
         { label: "Take it", outcome: "SAFE", tell: "Someone took the last seat without looking back." },
         { label: "Both squeeze in, it's India", outcome: "SAFE", line: "There is always one more seat." },
-        { label: "Neither. The squad sticks together on foot", outcome: "HIT" },
+        { label: "Neither. The squad sticks together on foot", outcome: "HIT", line: "Loyal. Also a very long walk on very tired legs." },
       ],
     },
     {
@@ -586,15 +586,15 @@ export const CORE: ChapterPools = {
         { label: "Roll up your sleeves and walk up", outcome: "SAFE" },
         { label: "Drift to the back of the line", outcome: "SAFE", tell: "Someone drifted to the back of the line at the checkpoint." },
         { label: "Sneak onto a truck from the side", outcome: "FATAL", line: "They don't miss the sneaky ones." },
-        { label: "Argue that your group is obviously fine", outcome: "HIT" },
+        { label: "Argue that your group is obviously fine", outcome: "HIT", line: "You argued with a soldier at a checkpoint. The line moved without you." },
       ],
     },
     {
       id: "7.2",
-      text: "Two ways to {landmark}: through the market (short) or along the river (long).",
+      text: "Two ways to {landmark}: through the market (short) or along the back roads (long).",
       options: [
         { label: "The market", outcome: "HIT", line: "Markets are crowded. Even now." },
-        { label: "The river", outcome: "SAFE" },
+        { label: "The back roads", outcome: "SAFE" },
         { label: "Wait for full daylight first", outcome: "HIT", line: "The trucks don't wait for full daylight." },
         { label: "Follow the other survivors you can see", outcome: "SAFE" },
       ],
@@ -603,18 +603,18 @@ export const CORE: ChapterPools = {
       id: "7.3",
       text: 'Your squadmate sits down. "I can\'t walk anymore."',
       options: [
-        { label: "Carry them", outcome: "HIT" },
+        { label: "Carry them", outcome: "HIT", line: "You carried them two kilometres. Your back will remember this trip." },
         { label: "Rest together for ten minutes", outcome: "SAFE" },
         { label: "Go ahead alone and send help back", outcome: "SAFE", tell: "Someone wanted to go ahead alone." },
-        { label: "Drag them up by the arm", outcome: "HIT" },
+        { label: "Drag them up by the arm", outcome: "HIT", line: "They got up. The friendship stayed down." },
       ],
     },
     {
       id: "7.4",
       text: "A survivor with a scooter offers you a ride, in exchange for what you took from the room.",
       options: [
-        { label: "Give it to them", outcome: "SAFE" },
-        { label: "Refuse", outcome: "HIT" },
+        { label: "Give it to them", outcome: "SAFE", tradesItem: true },
+        { label: "Refuse", outcome: "HIT", line: "You kept your stuff and lost the ride. It was a long, slow hour." },
         { label: "Promise, take the ride, then run", outcome: "HIT", line: "They also had a promise. It was faster than you." },
         { label: "Offer something else instead", outcome: "SAFE" },
       ],
@@ -623,10 +623,10 @@ export const CORE: ChapterPools = {
       id: "7.5",
       text: "You count heads. Someone's not with you.",
       options: [
-        { label: "Go back for them", outcome: "HIT" },
+        { label: "Go back for them", outcome: "HIT", line: "They were fine. They'd taken a shortcut. You took the long way twice." },
         { label: "Wait ten minutes", outcome: "SAFE" },
         { label: "Keep going, they'll catch up", outcome: "SAFE", tell: "Someone didn't want to wait for the group." },
-        { label: "Shout their name", outcome: "HIT" },
+        { label: "Shout their name", outcome: "HIT", line: "You shouted their name. Something else answered." },
       ],
     },
     {

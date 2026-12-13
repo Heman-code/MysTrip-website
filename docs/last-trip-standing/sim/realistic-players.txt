@@ -1,0 +1,50 @@
+Simulated 100,000 squads (299,999 players), skill 0.3, 5% timeouts, 60% of bitten hide — 1796 ms
+
+BITE RATE (Bible: ~51% duos / 66% trios / 76% fours if everyone reaches Chapter 6)
+  size 2: 32.4% of all squads · 50.5% when all reach Ch6 (35.7% of squads do)
+  size 3: 44.9% of all squads · 65.9% when all reach Ch6 (21.1% of squads do)
+  size 4: 54.6% of all squads · 76.4% when all reach Ch6 (12.6% of squads do)
+
+VIAL (Bible: ~45–50% of full squads have someone carrying it)
+  size 2: 29.4%
+  size 3: 40.9%
+  size 4: 50.0%
+  confessed squads cured: 42.0%
+
+PLAYERS
+  alive after Chapter 7: 41.9% · average hearts left: 1.42
+  died in Chapter 1: 0.0%
+  died in Chapter 2: 0.0%
+  died in Chapter 3: 5.9%
+  died in Chapter 4: 7.9%
+  died in Chapter 5: 26.6%
+  died in Chapter 6: 4.9%
+  died in Chapter 7: 8.2%
+  died in Chapter 7 (stranger): 4.5%
+
+COUNCIL
+  hidden-bite squads: 26.4% · liar caught 15.0% · liar wins 85.0%
+  confessed squads: 17.6%
+  no-liar squads (3–4) shown a bite-style decoy card: 34.7% (target 35%)
+  squads with someone still in the draw: 90.2% · avg members in draw: 2.03
+
+SURVIVAL RATE
+  100%: 2.9%
+   75%: 2.2%
+   67%: 5.1%
+   50%: 18.9%
+   33%: 17.4%
+   25%: 17.0%
+    0%: 36.4%
+
+TITLES
+  Zombie Food Collective: 31.6%
+  Betrayed From Within: 22.4%
+  Coin Toss Crew: 15.1%
+  Last One Standing: 11.2%
+  Sole Survivor: 9.4%
+  Two-Thirds Club: 5.1%
+  Unbreakable Tribe: 2.9%
+  Almost Legends: 2.2%
+
+LOCATIONS: secret GHS 2.1% of squads (target 2%) · GHS pack questions 60.0% (target 60%)

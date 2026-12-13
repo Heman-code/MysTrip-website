@@ -70,6 +70,8 @@ export const STRANGER_RETURN = {
   IGNORED: "Nobody waits for you. Nobody owes you.",
   LOCKED: "The {stranger} you locked out is standing at the end of the lane. They've changed.",
 } as const;
+/** LOCKED costs a heart before the Chapter 7 question; this is the line if it kills. */
+export const STRANGER_LOCKED_DEATH_LINE = "You locked the {stranger} out in Chapter 3. They remembered.";
 
 export const BITE = {
   scene:
@@ -101,6 +103,14 @@ export const COUNCIL = {
   duoOptions: ["Trust", "Leave"] as const,
   duoLeftInnocent: "You left an innocent friend. The trucks don't take people who do that.",
   paranoiaLine: "Paranoia also kills.",
+  /**
+   * Chance that a squad with NO liar gets one shaking/fever-style card from
+   * an innocent. Without it, those two forced cards would prove a liar exists
+   * and the mystery dies after one replay.
+   */
+  decoyBiteTellChance: 0.35,
+  /** Same texts as the forced liar cards, so the two are indistinguishable. */
+  decoyBiteTells: BITE.forcedTells,
 } as const;
 
 export const END_SCREENS = {
@@ -123,6 +133,10 @@ export const REVEAL = {
   hiddenRight: "Right call. {name} never made it to the trucks.",
   hiddenWrong: "Wrong call. {name} survives. The rest of you are zombie food.",
   vialPs: "P.S. {vial_holder} had the antidote the whole time. Nobody asked.",
+  /** The hidden liar carried the vial themselves. */
+  vialPsSelf: "P.S. {name} had the antidote in their own bag the whole time. They never checked.",
+  /** Someone traded the vial away in Chapter 7.4. */
+  vialPsTraded: "P.S. {vial_holder} traded the antidote for a scooter ride.",
   fateSurvived: "{name}: survived with {hearts} hearts",
   // The Bible's example ("died in Chapter 3, asked the {host} if he was okay")
   // needs a past-tense summary of every option, which the Bible doesn't have;
@@ -164,6 +178,16 @@ export const RULES = {
   maxShareBonus: 4,
   /** Decision log #4: only a player's first N revealed squads count for the draw. */
   drawSquadCapPerPlayer: 5,
+  /** Server-side timer: grace for mobile network delay on top of TIMER_SECONDS. */
+  timerGraceMs: 4000,
+  /** Reading beat before the timer starts: words / wordsPerSecond, clamped. */
+  readWordsPerSecond: 4,
+  readMinMs: 2000,
+  readMaxMs: 6000,
+  /** Council closes when everyone has voted or this long after it opens. */
+  councilWindowHours: 24,
+  /** Creator may remove a locked member who hasn't started Chapter 1 after this. */
+  inactiveRemovalHours: 48,
   /** All times IST. */
   startsAt: "2026-12-20T00:00:00+05:30",
   closesAt: "2026-12-31T23:59:00+05:30",

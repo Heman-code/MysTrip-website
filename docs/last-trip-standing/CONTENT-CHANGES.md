@@ -31,7 +31,11 @@ A regression test keeps these from coming back.
 
 Lines only HIT/FATAL options without a narrator line fall back to: HIT "That one cost you a heart." / FATAL "That was the last choice you made tonight."
 
-## B. Writing issues the checker found (need a writer's fix or your OK)
+## B. Writing issues the checker found — all resolved 14 Dec
+
+Fixed as described in DESIGN-DECISIONS.md S1–S3 (new lines written, options
+shortened, safe options added, "blood" removed). `npm run game:content` now
+reports 0 errors and 0 warnings. Original list, for the record:
 
 1. **No option is safe for everyone** (the Bible's rule) in **4.1, 4.7 and GHS-G4.1**. Every option costs a heart either for QUIET or LOUD players.
 2. **26 HIT/FATAL options have no narrator line** (they use the fallback above): 4.4D, 4.7D, 4.9C, 5.2C, 5.2D, 5.4D, 5.5B, 5.5C, 5.5D, 5.6B, 5.6D, 5.7B, 5.7D, 5.8B, 6.2D, 7.1D, 7.3A, 7.3D, 7.4B, 7.5A, 7.5D, GHS-G4.1B, GHS-G5.1B, GHS-G5.1D, GHS-G5.2B, GHS-G5.2D.

@@ -39,6 +39,7 @@ Pure TypeScript functions in `lib/game/engine/`, no I/O, so they can be tested e
 - **Content linter** (checks the doc's own rules automatically): every question has 4 options; ≥1 SAFE for everyone; no FATAL in Ch 1–2; every Ch 2 question offers all 4 items; every Ch 5 question has exactly one "Use what you took" and one item-free HIT; word limits (question <45, option <12, death line <30); no gore words; no Hinglish in options; every placeholder resolves in every location.
 - **Simulation:** 100,000 random squads. Must reproduce the doc's numbers: bite rate ≈51% duos / 66% trios / 76% fours (minus players already dead), full-squad vial ≈45–50%, zero deaths in Ch 1–2, survival-rate values only in {0, 25, 33, 50, 67, 75, 100}. Report also gives death rate per chapter so we can tune Chapter 5 harshness (open decision in the doc).
 - **Gate:** all unit tests + linter + simulation green; I send you the simulation report.
+- **Status (14 Dec):** engine done in `lib/game/engine/` (pure, injected randomness). 58 tests, 8 deliberate rule-breaks all caught. Simulation reports in `sim/`. Problems found and fixed: DESIGN-DECISIONS.md.
 
 ### Phase 2 — Database (16 Dec)
 New tables (names final in Phase 0): `game_squads`, `game_squad_members`, `game_runs` (one per player per squad), `game_answers`, `game_votes`, `game_share_claims`, `game_draws`. New nullable columns on `users` for year, branch, registration number, WhatsApp.
