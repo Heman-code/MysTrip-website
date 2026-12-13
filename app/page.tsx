@@ -2,7 +2,6 @@ import HeroSection from "@/components/home/HeroSection";
 import UpcomingTrips from "@/components/home/UpcomingTrips";
 import TribeGallery from "@/components/home/TribeGallery";
 import WhyMysTrip from "@/components/home/WhyMysTrip";
-import SundaroneBanner from "@/components/home/SundaroneBanner";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import ComingSoon from "@/components/home/ComingSoon";
 import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
@@ -19,7 +18,6 @@ export default async function HomePage() {
       <ComingSoon />
       <TribeGallery />
       <WhyMysTrip />
-      <SundaroneBanner />
       <TestimonialsSection />
     </>
   );

@@ -123,8 +123,7 @@ export default function HeroSection() {
           </p>
 
           <p className="mt-2 text-[10px] sm:text-sm font-semibold hero-fade-in" style={{ color: "#FF6016", animationDelay: "0.35s" }}>
-            <span className="sm:hidden">Sundarone Hostels · AIC-MUJ</span>
-            <span className="hidden sm:inline">Official Travel Partner of Sundarone Hostels · Registered under AIC-MUJ</span>
+            Registered under AIC-MUJ
           </p>
 
           {/* CTAs */}
@@ -136,13 +135,6 @@ export default function HeroSection() {
             >
               Explore Trips
               <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-            <Link
-              href="/sundarone"
-              className="inline-flex items-center gap-1 px-5 py-2.5 sm:px-8 sm:py-4 rounded-full font-semibold text-sm backdrop-blur-sm transition-all hover:bg-white/10 active:scale-95"
-              style={{ border: "1.5px solid rgba(255,255,255,0.25)", color: "rgba(255,255,255,0.8)" }}
-            >
-              Sundarone →
             </Link>
           </div>
 
@@ -194,7 +186,7 @@ export default function HeroSection() {
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-5 sm:gap-8 pr-5 sm:pr-8 flex-shrink-0" aria-hidden={dup === 1}>
                 <span className="text-[9px] sm:text-xs font-bold uppercase tracking-widest whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.55)" }}>Recognised by</span>
-                {["AIC-MUJ", "Sundarone Hostels", "Travel & Tourism Awards 2026"].map((org) => (
+                {["AIC-MUJ", "Travel & Tourism Awards 2026"].map((org) => (
                   <span key={org} className="text-[11px] sm:text-sm font-semibold whitespace-nowrap flex-shrink-0" style={{ color: "rgba(255,255,255,0.5)" }}>{org}</span>
                 ))}
               </div>
