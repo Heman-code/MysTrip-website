@@ -55,7 +55,7 @@ export default function Footer() {
               Not a tour. Not a package. A bunch of strangers who become your people. India&apos;s most trusted youth travel community.
             </p>
             <div className="flex flex-wrap gap-2 mt-4 sm:mt-5">
-              {["AIC-MUJ", "Sundarone Partner"].map((badge) => (
+              {["AIC-MUJ"].map((badge) => (
                 <span
                   key={badge}
                   className="text-xs font-semibold px-3 py-1 rounded-full"
