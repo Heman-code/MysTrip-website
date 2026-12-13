@@ -15,7 +15,7 @@ export default function TripDetailClient({ tracks, accentColor }: Props) {
   return (
     <div className="bg-white rounded-2xl p-5 sm:p-8 border border-gray-100 mb-5 sm:mb-6">
       <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4 sm:mb-5" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-        Choose Your Track
+        {tracks.every((t) => t.name.startsWith("Day")) ? "Day-by-Day Itinerary" : "Choose Your Track"}
       </h2>
 
       {/* Tab buttons */}

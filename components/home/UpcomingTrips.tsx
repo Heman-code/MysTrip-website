@@ -133,7 +133,7 @@ export default function UpcomingTrips({ featuredTrips, totalTripsCount }: { feat
         >
           <div>
             <p className="text-xs sm:text-sm font-bold uppercase tracking-widest mb-2 sm:mb-3" style={{ color: "#FF6016" }}>
-              July – December 2026
+              Even Semester · 2027
             </p>
             <h2 className="text-2xl sm:text-4xl lg:text-5xl font-bold text-gray-900 leading-tight" style={{ fontFamily: "'Clash Display', sans-serif" }}>
               Upcoming Trips.
@@ -142,7 +142,7 @@ export default function UpcomingTrips({ featuredTrips, totalTripsCount }: { feat
             </h2>
           </div>
           <Link href="/trips" className="hidden md:inline-flex items-center gap-2 text-sm font-bold hover:gap-3 transition-all" style={{ color: "#FF6016" }}>
-            View all {totalTripsCount} trips <ArrowRight size={16} />
+            {totalTripsCount > 1 ? `View all ${totalTripsCount} trips` : "View all trips"} <ArrowRight size={16} />
           </Link>
         </div>
 
@@ -161,10 +161,10 @@ export default function UpcomingTrips({ featuredTrips, totalTripsCount }: { feat
               🗓️
             </div>
             <p className="text-base sm:text-xl font-bold text-gray-800" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-              {Math.max(totalTripsCount - 3, 0)} More Adventures
+              {totalTripsCount > 3 ? `${totalTripsCount - 3} More Adventures` : "More Adventures Loading"}
             </p>
             <p className="text-xs sm:text-sm text-gray-400 mt-1.5 sm:mt-2 max-w-[180px] leading-relaxed">
-              Treks, weekend escapes, Rishikesh, Ranthambore & Jaisalmer.
+              Even-semester calendar & the Manali Himalayan trek, coming soon.
             </p>
             <Link
               href="/trips"
@@ -178,7 +178,7 @@ export default function UpcomingTrips({ featuredTrips, totalTripsCount }: { feat
 
         {/* Mobile-only "view all" link below the carousel */}
         <Link href="/trips" className="md:hidden mt-5 inline-flex items-center gap-2 text-sm font-bold" style={{ color: "#FF6016" }}>
-          View all {totalTripsCount} trips <ArrowRight size={16} />
+          {totalTripsCount > 1 ? `View all ${totalTripsCount} trips` : "View all trips"} <ArrowRight size={16} />
         </Link>
       </div>
     </section>

@@ -3,9 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
 import TripsClient from "./TripsClient";
+import ComingSoon from "@/components/home/ComingSoon";
 
 export const metadata: Metadata = {
-  title: "Upcoming Trips — July to December 2026",
+  title: "Upcoming Trips — Even Semester 2027",
   description:
     "Every upcoming MysTrip trip from Jaipur — Aravali treks, day explorations, weekend escapes, and flagship multi-night journeys for the 2026–27 academic year. Built for Manipal University Jaipur students and the wider Jaipur college crowd.",
   alternates: { canonical: "https://www.mystrip.in/trips" },
@@ -68,6 +69,9 @@ export default async function TripsPage() {
 
       {/* Client: filter + trips */}
       <TripsClient allTrips={allTrips} />
+
+      {/* Teasers: even-semester calendar + Himalayan trek */}
+      <ComingSoon />
 
       {/* Bottom CTA */}
       {firstTrip && (
