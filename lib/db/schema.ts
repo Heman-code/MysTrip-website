@@ -1,7 +1,8 @@
 import {
-  pgTable, uuid, varchar, text, numeric, integer, timestamp,
-  pgEnum, boolean, jsonb, index, uniqueIndex, date, type AnyPgColumn
+  pgTable, uuid, varchar, text, numeric, integer, smallint, timestamp,
+  pgEnum, boolean, jsonb, index, uniqueIndex, date, check, type AnyPgColumn
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 // ─── ENUMS ────────────────────────────────────────────────────────────────────
 
@@ -60,9 +61,17 @@ export const users = pgTable("users", {
   isAmbassador:         boolean("is_ambassador").default(false),
   lastActiveAt:         timestamp("last_active_at"),
   createdAt:            timestamp("created_at").defaultNow(),
+  // Contest profile (Last Trip Standing). Nullable: only asked when someone plays.
+  studyYear:            smallint("study_year"),
+  branch:               varchar("branch", { length: 80 }),
+  registrationNo:       varchar("registration_no", { length: 20 }), // stored uppercase; unique so one student = one account
+  whatsapp:             varchar("whatsapp", { length: 15 }),        // never shown to other players
+  collegeVerifiedAt:    timestamp("college_verified_at", { withTimezone: true }), // set by admin after checking college ID
 }, (t) => ({
   emailIdx: index("users_email_idx").on(t.email),
   usernameIdx: index("users_username_idx").on(t.username),
+  registrationNoIdx: uniqueIndex("users_registration_no_idx").on(t.registrationNo),
+  studyYearCheck: check("users_study_year_check", sql`${t.studyYear} IS NULL OR ${t.studyYear} BETWEEN 1 AND 6`),
 }));
 
 // ─── PASSWORD RESET TOKENS ─────────────────────────────────────────────────────
@@ -499,6 +508,79 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   userIdx: index("push_sub_user_idx").on(t.userId),
 }));
 
+// ─── LAST TRIP STANDING (New Year contest game) ─────────────────────────────
+// Integrity lives in the database, not just the app: the HTTP driver can't
+// hold a transaction open, so joins/leaves are guarded by triggers and
+// lock/council/reveal by row-locking functions (see
+// lib/db/migrations/0001_last_trip_standing.sql). Never change these tables
+// with `drizzle-kit push` without re-running that file's checks.
+
+export const gameSquads = pgTable("game_squads", {
+  id:              uuid("id").defaultRandom().primaryKey(),
+  code:            varchar("code", { length: 6 }).notNull().unique(),
+  name:            varchar("name", { length: 60 }).notNull(),
+  creatorId:       uuid("creator_id").references(() => users.id).notNull(),
+  locationId:      varchar("location_id", { length: 20 }).notNull(),
+  // forming → playing (locked) → council → revealed; forming → expired
+  status:          varchar("status", { length: 10 }).notNull().default("forming"),
+  // Set once, atomically, by the first bite in the squad (at most one per squad).
+  bittenUserId:    uuid("bitten_user_id").references(() => users.id),
+  clues:           jsonb("clues"),   // string[3], picked once when the Council opens
+  result:          jsonb("result"),  // engine SquadResult, written once at the reveal
+  lockedAt:        timestamp("locked_at", { withTimezone: true }),
+  councilOpenedAt: timestamp("council_opened_at", { withTimezone: true }),
+  revealedAt:      timestamp("revealed_at", { withTimezone: true }),
+  createdAt:       timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  creatorIdx: index("game_squads_creator_idx").on(t.creatorId),
+  statusIdx:  index("game_squads_status_idx").on(t.status),
+  statusCheck: check("game_squads_status_check", sql`${t.status} IN ('forming', 'playing', 'council', 'revealed', 'expired')`),
+  codeCheck:   check("game_squads_code_check", sql`${t.code} ~ '^[A-HJ-NP-Z2-9]{6}$'`),
+}));
+
+export const gameMembers = pgTable("game_members", {
+  id:              uuid("id").defaultRandom().primaryKey(),
+  squadId:         uuid("squad_id").references(() => gameSquads.id, { onDelete: "cascade" }).notNull(),
+  userId:          uuid("user_id").references(() => users.id).notNull(),
+  displayName:     varchar("display_name", { length: 40 }).notNull(), // first name only: it goes on public cards
+  state:           jsonb("state").notNull(),           // engine RunState; server only
+  version:         integer("version").notNull().default(0), // compare-and-swap on every state write
+  chapter:         smallint("chapter").notNull().default(1), // mirrors state.chapter; 8 = finished
+  currentQuestion: jsonb("current_question"),           // the issued question + deadline (refresh can't re-roll)
+  finishedAt:      timestamp("finished_at", { withTimezone: true }),
+  vote:            varchar("vote", { length: 36 }),     // another member's id, or 'TRUST'
+  votedAt:         timestamp("voted_at", { withTimezone: true }),
+  duoChoice:       varchar("duo_choice", { length: 5 }),
+  shareHandle:     varchar("share_handle", { length: 40 }), // Instagram handle the player says they shared from
+  shareClaimedAt:  timestamp("share_claimed_at", { withTimezone: true }),
+  shareVerifiedAt: timestamp("share_verified_at", { withTimezone: true }),
+  shareVerifiedBy: varchar("share_verified_by", { length: 255 }),
+  joinedAt:        timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
+  startedAt:       timestamp("started_at", { withTimezone: true }),
+}, (t) => ({
+  squadUserIdx: uniqueIndex("game_members_squad_user_idx").on(t.squadId, t.userId),
+  userIdx:      index("game_members_user_idx").on(t.userId),
+  chapterCheck: check("game_members_chapter_check", sql`${t.chapter} BETWEEN 1 AND 8`),
+  finishedCheck: check("game_members_finished_check", sql`(${t.chapter} = 8) = (${t.finishedAt} IS NOT NULL)`),
+  duoCheck:     check("game_members_duo_check", sql`${t.duoChoice} IS NULL OR ${t.duoChoice} IN ('TRUST', 'LEAVE')`),
+  voteCheck:    check("game_members_vote_check", sql`(${t.vote} IS NULL) = (${t.votedAt} IS NULL)`),
+}));
+
+export const gameDraws = pgTable("game_draws", {
+  id:                uuid("id").defaultRandom().primaryKey(),
+  prizeRank:         smallint("prize_rank").notNull().unique(),
+  squadId:           uuid("squad_id").references(() => gameSquads.id).notNull(),
+  seed:              varchar("seed", { length: 64 }).notNull(), // recorded so the draw can be re-run and checked
+  pool:              jsonb("pool").notNull(),                   // [{ id, entries }] exactly as drawn from
+  drawnBy:           varchar("drawn_by", { length: 255 }).notNull(),
+  drawnAt:           timestamp("drawn_at", { withTimezone: true }).defaultNow().notNull(),
+  winnerUserId:      uuid("winner_user_id").references(() => users.id), // the name picked from the chits
+  winnerConfirmedAt: timestamp("winner_confirmed_at", { withTimezone: true }),
+  notes:             text("notes"),
+}, (t) => ({
+  rankCheck: check("game_draws_rank_check", sql`${t.prizeRank} BETWEEN 1 AND 3`),
+}));
+
 // ─── INFERRED TYPES ──────────────────────────────────────────────────────────
 
 export type AdminUser    = typeof adminUsers.$inferSelect;
@@ -519,6 +601,9 @@ export type Ambassador       = typeof ambassadors.$inferSelect;
 export type ReferralClick    = typeof referralClicks.$inferSelect;
 export type Payout           = typeof payouts.$inferSelect;
 export type PushSubscription = typeof pushSubscriptions.$inferSelect;
+export type GameSquad        = typeof gameSquads.$inferSelect;
+export type GameMember       = typeof gameMembers.$inferSelect;
+export type GameDraw         = typeof gameDraws.$inferSelect;
 
 export type NewTrip         = typeof trips.$inferInsert;
 export type NewRegistration = typeof registrations.$inferInsert;
