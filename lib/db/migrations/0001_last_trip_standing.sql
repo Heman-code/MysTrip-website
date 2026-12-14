@@ -120,14 +120,17 @@ CREATE TRIGGER game_members_guard_insert BEFORE INSERT ON game_members
 
 -- Leaving: only while forming, and the creator can't leave (they disband instead,
 -- which deletes the squad; the cascaded member deletes pass because the squad row
--- is already gone).
+-- is already gone). The one exception after the lock is game_remove_idle_member
+-- below, which switches on a transaction-local flag for its own delete only.
 CREATE FUNCTION game_guard_member_delete() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   sq game_squads%ROWTYPE;
 BEGIN
   SELECT * INTO sq FROM game_squads WHERE id = OLD.squad_id FOR UPDATE;
   IF NOT FOUND THEN RETURN OLD; END IF;
-  IF sq.status <> 'forming' THEN RAISE EXCEPTION 'game:squad_locked'; END IF;
+  IF sq.status <> 'forming' AND current_setting('game.allow_idle_removal', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'game:squad_locked';
+  END IF;
   IF sq.creator_id = OLD.user_id THEN RAISE EXCEPTION 'game:creator_cannot_leave'; END IF;
   RETURN OLD;
 END $$;
@@ -178,6 +181,37 @@ BEGIN
   SELECT count(*) INTO n FROM game_members WHERE squad_id = p_squad;
   IF n < 2 THEN RETURN 'too_few'; END IF;
   UPDATE game_squads SET status = 'playing', locked_at = now() WHERE id = p_squad;
+  RETURN 'ok';
+END $$;
+
+-- Remove a locked member who never started (DESIGN-DECISIONS G8): creator only,
+-- squad still playing, member never started Chapter 1, squad locked at least
+-- p_idle ago, and at least 2 members remain afterwards. The member row is locked
+-- too, so a player starting at the same moment either starts first ('started')
+-- or finds themselves removed.
+-- Returns 'ok' | 'not_found' | 'not_creator' | 'not_playing' | 'is_creator'
+--       | 'not_member' | 'started' | 'too_soon' | 'too_few'.
+CREATE FUNCTION game_remove_idle_member(p_squad uuid, p_creator uuid, p_member_user uuid, p_idle interval)
+RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  sq game_squads%ROWTYPE;
+  m game_members%ROWTYPE;
+  n int;
+BEGIN
+  SELECT * INTO sq FROM game_squads WHERE id = p_squad FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+  IF sq.creator_id <> p_creator THEN RETURN 'not_creator'; END IF;
+  IF sq.status <> 'playing' THEN RETURN 'not_playing'; END IF;
+  IF p_member_user = p_creator THEN RETURN 'is_creator'; END IF;
+  SELECT * INTO m FROM game_members WHERE squad_id = p_squad AND user_id = p_member_user FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_member'; END IF;
+  IF m.started_at IS NOT NULL THEN RETURN 'started'; END IF;
+  IF sq.locked_at > now() - p_idle THEN RETURN 'too_soon'; END IF;
+  SELECT count(*) INTO n FROM game_members WHERE squad_id = p_squad;
+  IF n <= 2 THEN RETURN 'too_few'; END IF;
+  PERFORM set_config('game.allow_idle_removal', 'on', true);
+  DELETE FROM game_members WHERE id = m.id;
+  PERFORM set_config('game.allow_idle_removal', 'off', true);
   RETURN 'ok';
 END $$;
 
