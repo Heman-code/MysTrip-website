@@ -13,7 +13,13 @@ if (new URL(env.GAME_DB_URL).host === new URL(env.DATABASE_URL).host) { console.
 
 const child = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/next"), "dev", "-p", process.env.PORT ?? "3000"], {
   stdio: "inherit",
-  env: { ...process.env, DATABASE_URL: env.GAME_DB_URL, NODE_OPTIONS: "--require ./scripts/dns-neon-preload.cjs" },
+  env: {
+    ...process.env,
+    DATABASE_URL: env.GAME_DB_URL,
+    NODE_OPTIONS: "--require ./scripts/dns-neon-preload.cjs",
+    // Test copy only: the game is playable now, before the 20 Dec launch.
+    LTS_STARTS_AT: new Date(Date.now() - 3600e3).toISOString(),
+  },
 });
 child.on("exit", (code) => process.exit(code ?? 0));
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => child.kill(sig));

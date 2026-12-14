@@ -65,6 +65,16 @@ export interface MemberRow {
   startedAt: number | null;
 }
 
+export interface SquadContext {
+  squad: SquadRow;
+  me: MemberRow;
+  total: number;
+  unfinished: number;
+  answered: number;
+  /** Question ids from the player's previous game (only when asked for). */
+  seen: Set<string>;
+}
+
 const SQUAD_COLS = `id, code, name, creator_id AS "creatorId", location_id AS "locationId", status,
   bitten_user_id AS "bittenUserId", clues, result, locked_at AS "lockedAt",
   council_opened_at AS "councilOpenedAt", revealed_at AS "revealedAt", created_at AS "createdAt"`;
@@ -202,6 +212,43 @@ export class GameStore {
     return row.r;
   }
 
+  /**
+   * Everything one request needs, in ONE round trip (the database is far
+   * from India, so round trips are what players feel): the squad, your
+   * membership, member counts, and (when issuing a question) the question
+   * ids from your previous game. Null if the squad doesn't exist or you're
+   * not in it.
+   */
+  async loadContext(squadId: string, userId: string, withSeen: boolean): Promise<SquadContext | null> {
+    const sq = SQUAD_COLS.split(",").map((c) => "s." + c.trim()).join(", ");
+    const mm = MEMBER_COLS.split(/,(?![^(]*\))/).map((c) => {
+      const [col, alias] = c.trim().split(/\s+AS\s+/i);
+      return `m.${col} AS "m_${(alias ?? col).replace(/"/g, "")}"`;
+    }).join(", ");
+    const [r] = await this.sql.query(
+      `SELECT ${sq}, ${mm},
+              (SELECT count(*) FROM game_members x WHERE x.squad_id = s.id)::int AS "total",
+              (SELECT count(*) FROM game_members x WHERE x.squad_id = s.id AND x.finished_at IS NULL)::int AS "unfinished",
+              (SELECT count(*) FROM game_members x WHERE x.squad_id = s.id AND (x.vote IS NOT NULL OR x.duo_choice IS NOT NULL))::int AS "answered",
+              CASE WHEN $3 THEN (SELECT p.state->'answers' FROM game_members p
+                                  WHERE p.user_id = $2 AND p.id <> m.id AND p.started_at IS NOT NULL
+                                  ORDER BY p.started_at DESC LIMIT 1) END AS "lastAnswers"
+         FROM game_squads s JOIN game_members m ON m.squad_id = s.id AND m.user_id = $2
+        WHERE s.id = $1`, [squadId, userId, withSeen]);
+    if (!r) return null;
+    const member: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(r)) if (k.startsWith("m_")) member[k.slice(2)] = v;
+    const last = r.lastAnswers == null ? [] : json<{ questionId: string }[]>(r.lastAnswers);
+    return {
+      squad: toSquad(r),
+      me: toMember(member),
+      total: Number(r.total),
+      unfinished: Number(r.unfinished),
+      answered: Number(r.answered),
+      seen: new Set(last.map((a) => a.questionId)),
+    };
+  }
+
   async getSquad(squadId: string): Promise<SquadRow | null> {
     const [r] = await this.sql.query(`SELECT ${SQUAD_COLS} FROM game_squads WHERE id = $1`, [squadId]);
     return r ? toSquad(r) : null;
@@ -313,7 +360,36 @@ export class GameStore {
     return rows.length === 1;
   }
 
+  // ── Limits ────────────────────────────────────────────────────────────────
+
+  /** How many squads the player is in that are still going, and how many they've created in total. */
+  async squadCounts(userId: string): Promise<{ active: number; created: number }> {
+    const [r] = await this.sql.query<{ active: number; created: number }>(
+      `SELECT
+         (SELECT count(*) FROM game_members m JOIN game_squads s ON s.id = m.squad_id
+           WHERE m.user_id = $1 AND s.status IN ('forming', 'playing', 'council'))::int AS active,
+         (SELECT count(*) FROM game_squads WHERE creator_id = $1)::int AS created`, [userId]);
+    return { active: Number(r.active), created: Number(r.created) };
+  }
+
   // ── Deadline ──────────────────────────────────────────────────────────────
+
+  /** Squads whose Council window has run out, or (after the contest closes) every squad not yet revealed. */
+  async squadsDueForDeadline(councilOlderThan: Date, contestClosed: boolean, limit = 200): Promise<{ id: string; status: SquadStatus }[]> {
+    return this.sql.query<{ id: string; status: SquadStatus }>(
+      `SELECT id, status FROM game_squads
+        WHERE (status = 'council' AND council_opened_at <= $1)
+           OR ($2 AND status IN ('forming', 'playing', 'council'))
+        ORDER BY created_at LIMIT $3`, [councilOlderThan.toISOString(), contestClosed, limit]);
+  }
+
+  /** One squad that was never locked expires at the deadline. */
+  async expireSquad(squadId: string): Promise<boolean> {
+    const rows = await this.sql.query(`UPDATE game_squads SET status = 'expired' WHERE id = $1 AND status = 'forming' RETURNING id`, [squadId]);
+    return rows.length === 1;
+  }
+
+  // ── Deadline (bulk) ───────────────────────────────────────────────────────
 
   /** 31 Dec 23:59: squads never locked expire. Returns how many. */
   async expireUnlocked(): Promise<number> {

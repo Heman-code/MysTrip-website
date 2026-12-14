@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mystrip-website",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts", // OpenNext site + cron for Last Trip Standing deadlines
   "compatibility_date": "2026-10-20",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -30,5 +30,7 @@
     // Vercel sets this implicitly; Auth.js rejects every session call without it.
     "AUTH_TRUST_HOST": "true"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Last Trip Standing: settle squads past their deadlines (Council 24 h, 31 Dec close).
+  "triggers": { "crons": ["*/30 * * * *"] }
 }
