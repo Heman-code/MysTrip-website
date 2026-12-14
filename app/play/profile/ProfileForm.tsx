@@ -88,7 +88,9 @@ export default function ProfileForm() {
         });
         return;
       }
-      router.push("/dashboard"); // Phase 5: the game lobby
+      // Back to the game (keeping a squad code they came in with). Only /play paths, never an outside URL.
+      const next = new URLSearchParams(window.location.search).get("next") ?? "";
+      router.push(/^\/play(\/[A-Za-z0-9-]*)?(\?join=[A-Za-z0-9]{1,8})?$/.test(next) ? next : "/play");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

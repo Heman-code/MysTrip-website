@@ -41,11 +41,17 @@ async function lockedSquad(n: number) {
   return sq;
 }
 
+/** The player's current scene, starting the chapter if it's waiting at its intro. */
+async function turn(squadId: string, userId: string): Promise<TurnView> {
+  const t = await svc.getTurn(squadId, userId);
+  return t.kind === "INTRO" ? svc.startTurn(squadId, userId, t.chapter) : t;
+}
+
 /** Plays one member to the end. `pick` chooses an option per question; bites follow `bite`. */
 async function playThrough(squadId: string, userId: string, pick: (t: Extract<TurnView, { kind: "QUESTION" }>) => "A" | "B" | "C" | "D" = () => "A", bite: "CONFESSED" | "HIDDEN" = "HIDDEN") {
   const seen: TurnView[] = [];
   for (let i = 0; i < 20; i++) {
-    const t = await svc.getTurn(squadId, userId);
+    const t = await turn(squadId, userId);
     seen.push(t);
     if (t.kind === "QUESTION") await svc.answer(squadId, userId, t.question.id, pick(t));
     else if (t.kind === "BITE") await svc.chooseBite(squadId, userId, bite);
@@ -112,21 +118,53 @@ describe("lobby", () => {
 describe("playing", () => {
   beforeEach(() => setup());
 
-  test("questions are stored: refresh returns the same question and the timer keeps running", async () => {
+  test("intro first (no clock), then start issues; refresh returns the same question and the timer keeps running", async () => {
     const sq = await lockedSquad(2);
-    const a = await svc.getTurn(sq.id, users[0]);
-    assert.equal(a.kind, "QUESTION");
+    const intro = await svc.getTurn(sq.id, users[0]);
+    assert.ok(intro.kind === "INTRO");
+    assert.ok(intro.opening && intro.opening.length >= 3, "chapter 1 starts with the opening screens");
+    assert.ok(!JSON.stringify(intro).includes("question"), "the intro carries no question");
+    assert.equal((await svc.getTurn(sq.id, users[0])).kind, "INTRO", "reading the intro issues nothing");
+    clock += 60_000; // a slow reader: the clock hasn't started
+    const stale = await svc.startTurn(sq.id, users[0], 4);
+    assert.equal(stale.kind, "INTRO", "starting the wrong chapter just gets the right intro");
+    assert.equal(await code(svc.startTurn(sq.id, users[0], "1")), "bad_request");
+    const a = await svc.startTurn(sq.id, users[0], 1);
+    assert.ok(a.kind === "QUESTION");
+    assert.equal(a.remainingMs, a.question.readMs + a.question.timerMs + 4000, "full time from the start");
     clock += 5000;
     const b = await svc.getTurn(sq.id, users[0]);
-    assert.ok(a.kind === "QUESTION" && b.kind === "QUESTION");
+    const c = await svc.startTurn(sq.id, users[0], 1);
+    assert.ok(b.kind === "QUESTION" && c.kind === "QUESTION");
     assert.equal(b.question.id, a.question.id);
+    assert.equal(c.question.id, a.question.id, "starting twice doesn't re-roll");
     assert.equal(a.remainingMs - b.remainingMs, 5000);
-    assert.ok(a.opening && a.opening.length >= 3, "chapter 1 starts with the opening screens");
+  });
+
+  test("an answer brings the next chapter's intro, not its question", async () => {
+    const sq = await lockedSquad(2);
+    const t = await turn(sq.id, users[0]);
+    assert.ok(t.kind === "QUESTION");
+    const r = await svc.answer(sq.id, users[0], t.question.id, "B");
+    if (!r.finished) {
+      assert.equal(r.next?.kind, "INTRO");
+      assert.equal(r.next?.kind === "INTRO" && r.next.chapter, 2);
+      assert.equal(r.next?.kind === "INTRO" && r.next.opening, null);
+    }
+  });
+
+  test("TIMEOUT from the client counts as frozen even inside the deadline", async () => {
+    const sq = await lockedSquad(2);
+    const t = await turn(sq.id, users[0]);
+    assert.ok(t.kind === "QUESTION");
+    const r = await svc.answer(sq.id, users[0], t.question.id, "TIMEOUT");
+    assert.equal(r.timedOut, true);
+    assert.equal(r.line, "You froze.");
   });
 
   test("question view leaks nothing: no outcomes, lines, flags or ids", async () => {
     const sq = await lockedSquad(2);
-    const t = await svc.getTurn(sq.id, users[0]);
+    const t = await turn(sq.id, users[0]);
     const json = JSON.stringify(t);
     for (const bad of ["SAFE", "HIT", "FATAL", "outcome", "noise", "item", "vial", "stranger\":", "userId", users[0], users[1]]) {
       assert.ok(!json.includes(bad), `leaked ${bad}`);
@@ -136,7 +174,7 @@ describe("playing", () => {
 
   test("attacks: wrong question, bad choice, double answer returns the first result", async () => {
     const sq = await lockedSquad(2);
-    const t = await svc.getTurn(sq.id, users[0]);
+    const t = await turn(sq.id, users[0]);
     assert.ok(t.kind === "QUESTION");
     assert.equal(await code(svc.answer(sq.id, users[0], "9.9", "A")), "wrong_question");
     assert.equal(await code(svc.answer(sq.id, users[0], t.question.id, "E")), "bad_request");
@@ -145,7 +183,7 @@ describe("playing", () => {
     const again = await svc.answer(sq.id, users[0], t.question.id, "D");
     assert.deepEqual(again, first, "second tap gets the first result, not a new one");
     const parallel = await Promise.all([1, 2, 3].map(async () => {
-      const n = await svc.getTurn(sq.id, users[0]);
+      const n = await turn(sq.id, users[0]);
       return n.kind === "QUESTION" ? n.question.id : n.kind;
     }));
     assert.equal(new Set(parallel).size, 1, "parallel refreshes agree on one question");
@@ -153,7 +191,7 @@ describe("playing", () => {
 
   test("server timer: after the deadline any answer is 'You froze.'", async () => {
     const sq = await lockedSquad(2);
-    const t = await svc.getTurn(sq.id, users[0]);
+    const t = await turn(sq.id, users[0]);
     assert.ok(t.kind === "QUESTION");
     clock += t.remainingMs + 1;
     const r = await svc.answer(sq.id, users[0], t.question.id, "A");

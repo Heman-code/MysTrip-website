@@ -37,6 +37,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Dev server only: lets a second local hostname act as a second player in the
+  // same browser (separate cookies). No effect on production builds.
+  allowedDevOrigins: ["127.0.0.1"],
   turbopack: {
     resolveAlias: {
       // @vercel/blob pulls in all of undici (~500 KiB) just for fetch, which

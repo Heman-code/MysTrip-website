@@ -71,3 +71,12 @@ h1, h2, h3, h4, h5, h6 {
 
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Last Trip Standing (app/play) */
+@keyframes lts-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes lts-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes lts-flash { from { opacity: 0.35; } to { opacity: 0; } }
+.lts-fade { animation: lts-fade .5s ease-out both; }
+.lts-shake { animation: lts-shake .45s ease-in-out; }
+.lts-flash { animation: lts-flash .7s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .lts-fade, .lts-shake, .lts-flash { animation: none; } .lts-flash { opacity: 0; } }

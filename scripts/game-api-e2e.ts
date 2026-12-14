@@ -133,7 +133,10 @@ async function main() {
     pass("Council, votes and reveal refused before their time");
 
     // Play everyone through. First turn: attacks.
-    const first = await insiders[0].req("GET", `/api/play/squads/${squadId}/turn`);
+    const intro = await insiders[0].req("GET", `/api/play/squads/${squadId}/turn`);
+    assert.equal(intro.data.kind, "INTRO", "a chapter starts with its intro (no clock)");
+    assert.ok(!intro.text.includes("question"));
+    const first = await insiders[0].req("POST", `/api/play/squads/${squadId}/turn`, { start: 1 });
     assert.equal(first.data.kind, "QUESTION");
     assert.equal(first.headers.get("cache-control"), "private, no-store");
     scan("turn", first.text, ["SAFE", "FATAL", "\"HIT\"", "outcome"]);
@@ -143,13 +146,17 @@ async function main() {
     assert.ok(twice.every((t) => t.status === 200));
     const gist = (t: { data: Record<string, unknown> }) => JSON.stringify([t.data.outcome, t.data.line, t.data.hearts, (t.data.next as { question?: { id: string } } | undefined)?.question?.id]);
     assert.ok(twice.every((t) => gist(t) === gist(twice[0])), "3 parallel answers → one result");
-    pass("question view leaks no outcomes; wrong question refused; 3 parallel answers → 1 result");
+    pass("intro first, start issues the question; no outcomes leak; wrong question refused; 3 parallel answers → 1 result");
 
     let turns = 0;
     const timings: number[] = [];
     for (const c of insiders) {
       let t = await c.req("GET", `/api/play/squads/${squadId}/turn`);
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 30; i++) {
+        if (t.data.kind === "INTRO") {
+          t = await c.req("POST", `/api/play/squads/${squadId}/turn`, { start: t.data.chapter });
+          continue;
+        }
         turns++;
         scan("turn", t.text, t.data.kind === "QUESTION" ? ["SAFE", "FATAL", "outcome"] : []);
         if (t.data.kind === "QUESTION") {

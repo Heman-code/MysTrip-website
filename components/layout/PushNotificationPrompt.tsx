@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Bell, X } from "lucide-react";
 import { pushSupported, subscribeToPush } from "@/lib/push-client";
@@ -11,6 +12,7 @@ const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default function PushNotificationPrompt() {
   const { status } = useSession();
+  const pathname = usePathname() ?? "";
   const [visible, setVisible] = useState(false);
   const [asking, setAsking] = useState(false);
 
@@ -33,7 +35,8 @@ export default function PushNotificationPrompt() {
     return () => clearTimeout(timer);
   }, [status]);
 
-  if (!visible) return null;
+  // Not over the game: it would cover the question and steal a tap from the timer.
+  if (!visible || pathname.startsWith("/play")) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));

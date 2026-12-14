@@ -8,7 +8,7 @@ import type { TripCardData } from "@/lib/db/trips";
 import { trackEvent } from "@/lib/analytics";
 
 const SESSION_KEY = "mystrip-bar-dismissed-v1";
-const HIDDEN_PREFIXES = ["/admin", "/auth", "/dashboard", "/trips/"];
+const HIDDEN_PREFIXES = ["/admin", "/auth", "/dashboard", "/trips/", "/play"];
 
 function daysAway(startDate: string) {
   const ms = new Date(startDate).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0);

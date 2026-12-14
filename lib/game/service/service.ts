@@ -15,7 +15,7 @@ import { fill } from "../content/fill";
 import type { ChapterNo } from "../content/types";
 import type { Rng } from "../engine/rng";
 import { selectQuestion, findQuestion } from "../engine/select";
-import { answerDeadline, toPublicQuestion, type PublicQuestion } from "../engine/view";
+import { answerDeadline, readBeatMs, toPublicQuestion, type PublicQuestion } from "../engine/view";
 import {
   applyStrangerReturn, markBitten, resolveAnswer, resolveBite, rollBite, runVars, GameRuleError,
 } from "../engine/resolve";
@@ -96,15 +96,28 @@ export interface SquadListItem {
 
 export type TurnView =
   | {
-      kind: "QUESTION";
+      /**
+       * A chapter's title card and cold open, played BEFORE its question is
+       * issued (the server clock starts at issue). Nothing is stored; the
+       * client plays it, then calls start.
+       */
+      kind: "INTRO";
       chapter: ChapterNo;
       chapterTitle: string;
       sound: string;
       coldOpen: string;
-      /** Chapter 1 of a fresh run: the three opening screens. */
+      /** Chapter 1 of a fresh run: the opening screens. */
       opening: string[] | null;
-      /** Chapter 7: the stranger comes back (shown before the question). */
+      hearts: number;
+    }
+  | {
+      kind: "QUESTION";
+      chapter: ChapterNo;
+      chapterTitle: string;
+      sound: string;
+      /** Chapter 7: the stranger comes back (shown for preludeMs before the question; the clock allows for it). */
       prelude: string | null;
+      preludeMs: number;
       question: PublicQuestion;
       /** Server-measured time left to answer; 0 = answer now counts as "You froze." */
       remainingMs: number;
@@ -125,7 +138,9 @@ export interface AnswerView {
   died: boolean;
   finished: boolean;
   endScreen: string | null;
-  /** The next scene, issued in the same request so a move is one round trip. */
+  /** True for the Bite choice (shown without a safe/hit label). */
+  bite: boolean;
+  /** The next chapter's intro (never its question: that starts the clock). */
   next?: TurnView;
 }
 
@@ -334,12 +349,24 @@ export class GameService {
   // ── Play ───────────────────────────────────────────────────────────────
 
   /** What this player should see now. Issues (and stores) the next question if needed. */
-  async getTurn(squadId: string, userId: string, attempt = 0): Promise<TurnView> {
-    const ctx = await this.load(squadId, userId, true);
-    return this.turnFrom(ctx.squad, ctx.me, ctx.seen, attempt);
+  /** What this player should see now. Never issues anything: a new chapter comes back as its INTRO. */
+  async getTurn(squadId: string, userId: string): Promise<TurnView> {
+    const ctx = await this.load(squadId, userId);
+    return this.turnFrom(ctx.squad, ctx.me, ctx.seen, false);
   }
 
-  private async turnFrom(squad: SquadRow, me: MemberRow, seen: Set<string>, attempt = 0): Promise<TurnView> {
+  /**
+   * Start `chapter` after its intro has played: issues (and stores) its
+   * question or the Bite. Idempotent: an already-issued scene comes back
+   * as it is. A stale chapter number gets the current chapter's INTRO.
+   */
+  async startTurn(squadId: string, userId: string, chapter: unknown, attempt = 0): Promise<TurnView> {
+    if (!Number.isInteger(chapter)) throw new GameError("bad_request", "Which chapter?");
+    const ctx = await this.load(squadId, userId, true);
+    return this.turnFrom(ctx.squad, ctx.me, ctx.seen, ctx.me.state.chapter === chapter, attempt);
+  }
+
+  private async turnFrom(squad: SquadRow, me: MemberRow, seen: Set<string>, issue: boolean, attempt = 0): Promise<TurnView> {
     const squadId = squad.id;
     const userId = me.userId;
     if (squad.status === "forming") return { kind: "WAITING", status: "forming" };
@@ -353,19 +380,20 @@ export class GameService {
     }
     this.assertOpen();
 
-    // Self-heal: the squad's bite is ours but the run doesn't show it (a lost race between two tabs).
-    if (squad.bittenUserId === userId && run.alive && run.chapter === 6 && !run.pendingBite && !run.bite) {
-      run = markBitten(run);
-      const bite: IssuedQuestion = { kind: "BITE", chapter: 6, questionId: "BITE", issuedAt: this.now(), deadline: null };
-      return this.saveAndShow(squadId, me, run, bite, location, null, attempt);
-    }
-
     const cur = me.currentQuestion;
     if (cur?.kind === "BITE" || run.pendingBite) {
       return this.biteView(run);
     }
     if (cur?.kind === "QUESTION" && cur.chapter === run.chapter) {
       return this.questionView(run, cur, location, null);
+    }
+    if (!issue) return this.introView(run, location);
+
+    // Self-heal: the squad's bite is ours but the run doesn't show it (a lost race between two tabs).
+    if (squad.bittenUserId === userId && run.alive && run.chapter === 6 && !run.pendingBite && !run.bite) {
+      run = markBitten(run);
+      const bite: IssuedQuestion = { kind: "BITE", chapter: 6, questionId: "BITE", issuedAt: this.now(), deadline: null };
+      return this.saveAndShow(squadId, me, run, bite, location, null, attempt);
     }
 
     // Issue the next scene.
@@ -382,7 +410,7 @@ export class GameService {
       run = scene.state;
       prelude = scene.text;
       if (scene.died) {
-        if ((await this.store.saveRun(me.id, me.version, run, null)) == null) return this.retryTurn(squadId, userId, attempt);
+        if ((await this.store.saveRun(me.id, me.version, run, null)) == null) return this.retryTurn(squadId, userId, run.chapter, attempt);
         await this.tryOpenCouncil(squadId);
         return this.finishedView(run, prelude);
       }
@@ -393,7 +421,10 @@ export class GameService {
     const q = selectQuestion(run.chapter as ChapterNo, location, this.rng, avoid);
     const pub = toPublicQuestion(q, run.chapter as ChapterNo, runVars(run));
     const issuedAt = this.now();
-    const issued: IssuedQuestion = { kind: "QUESTION", chapter: run.chapter, questionId: q.id, issuedAt, deadline: answerDeadline(issuedAt, pub) };
+    const issued: IssuedQuestion = {
+      kind: "QUESTION", chapter: run.chapter, questionId: q.id, issuedAt,
+      deadline: answerDeadline(issuedAt, pub) + (prelude ? readBeatMs(prelude) : 0),
+    };
     return this.saveAndShow(squadId, me, run, issued, location, prelude, attempt);
   }
 
@@ -402,13 +433,29 @@ export class GameService {
   ): Promise<TurnView> {
     // The stranger scene's text must survive a refresh, so it's stored with the question.
     const toStore = prelude ? { ...issued, prelude } : issued;
-    if ((await this.store.saveRun(me.id, me.version, run, toStore)) == null) return this.retryTurn(squadId, me.userId, attempt);
+    if ((await this.store.saveRun(me.id, me.version, run, toStore)) == null) return this.retryTurn(squadId, me.userId, me.state.chapter, attempt);
     return issued.kind === "BITE" ? this.biteView(run) : this.questionView(run, toStore, location, prelude);
   }
 
-  private retryTurn(squadId: string, userId: string, attempt: number): Promise<TurnView> {
+  private retryTurn(squadId: string, userId: string, chapter: number, attempt: number): Promise<TurnView> {
     if (attempt >= 2) throw new GameError("conflict", "Something changed at the same moment. Try again.");
-    return this.getTurn(squadId, userId, attempt + 1);
+    return this.startTurn(squadId, userId, chapter, attempt + 1);
+  }
+
+  private introView(run: RunState, location: LocationRow): TurnView {
+    const chapter = run.chapter as ChapterNo;
+    const vars = runVars(run);
+    const ch = CHAPTERS[chapter];
+    const fresh = chapter === 1 && run.answers.length === 0;
+    return {
+      kind: "INTRO",
+      chapter,
+      chapterTitle: ch.title,
+      sound: ch.sound,
+      coldOpen: fill(ch.coldOpen, vars),
+      opening: fresh ? [...(location.intro ? [fill(location.intro, vars)] : []), ...OPENING.screens.map((s) => fill(s, vars))] : null,
+      hearts: run.hearts,
+    };
   }
 
   private questionView(run: RunState, cur: IssuedQuestion & { prelude?: string }, location: LocationRow, prelude: string | null): TurnView {
@@ -417,15 +464,14 @@ export class GameService {
     if (!q) throw new GameError("conflict", "This question is no longer available.");
     const vars = runVars(run);
     const ch = CHAPTERS[chapter];
-    const fresh = chapter === 1 && run.answers.length === 0;
+    const shown = prelude ?? cur.prelude ?? null;
     return {
       kind: "QUESTION",
       chapter,
       chapterTitle: ch.title,
       sound: ch.sound,
-      coldOpen: fill(ch.coldOpen, vars),
-      opening: fresh ? [...(location.intro ? [fill(location.intro, vars)] : []), ...OPENING.screens.map((s) => fill(s, vars))] : null,
-      prelude: prelude ?? cur.prelude ?? null,
+      prelude: shown,
+      preludeMs: shown ? readBeatMs(shown) : 0,
       question: toPublicQuestion(q, chapter, vars),
       remainingMs: Math.max(0, (cur.deadline ?? 0) - this.now()),
       hearts: run.hearts,
@@ -452,7 +498,8 @@ export class GameService {
    * already given returns the same result (double taps, two tabs).
    */
   async answer(squadId: string, userId: string, questionId: unknown, choice: unknown): Promise<AnswerView> {
-    if (typeof questionId !== "string" || !OPTION_KEYS.includes(choice as never)) {
+    // "TIMEOUT": the client's countdown ran out (a player can only hurt themselves with it).
+    if (typeof questionId !== "string" || (choice !== "TIMEOUT" && !OPTION_KEYS.includes(choice as never))) {
       throw new GameError("bad_request", "Pick one of the four options.");
     }
     const { squad, me, seen } = await this.load(squadId, userId, true);
@@ -467,7 +514,7 @@ export class GameService {
     }
     const location = getLocation(squad.locationId)!;
     const q = findQuestion(cur.chapter as ChapterNo, cur.questionId, location)!;
-    const timedOut = cur.deadline != null && this.now() > cur.deadline;
+    const timedOut = choice === "TIMEOUT" || (cur.deadline != null && this.now() > cur.deadline);
     const result = resolveAnswer(me.state, cur.chapter as ChapterNo, q, timedOut ? "TIMEOUT" : (choice as Choice));
 
     const version = await this.store.saveRun(me.id, me.version, result.state, null);
@@ -484,8 +531,8 @@ export class GameService {
       await this.tryOpenCouncil(squadId);
       return view;
     }
-    // Issue the next scene now, from what we already hold: no second request, no reload.
-    const next = await this.turnFrom(squad, { ...me, state: result.state, version, currentQuestion: null }, seen).catch(() => undefined);
+    // The next chapter's intro, from what we already hold: no reload. (Its question is issued by start.)
+    const next = await this.turnFrom(squad, { ...me, state: result.state, version, currentQuestion: null }, seen, false).catch(() => undefined);
     return next ? { ...view, next } : view;
   }
 
@@ -505,14 +552,14 @@ export class GameService {
       throw new GameError("conflict", "Something changed at the same moment. Refresh to continue.");
     }
     const view = this.answerView(state, state.answers.at(-1)!);
-    const next = await this.turnFrom(squad, { ...me, state, version, currentQuestion: null }, seen).catch(() => undefined);
+    const next = await this.turnFrom(squad, { ...me, state, version, currentQuestion: null }, seen, false).catch(() => undefined);
     return next ? { ...view, next } : view;
   }
 
   /** A repeated answer gets the same response as the first: the stored result plus the current scene. */
   private async withNext(view: AnswerView, squad: SquadRow, me: MemberRow, seen: Set<string>): Promise<AnswerView> {
     if (me.state.chapter === 8 || squad.status !== "playing") return view;
-    const next = await this.turnFrom(squad, me, seen).catch(() => undefined);
+    const next = await this.turnFrom(squad, me, seen, false).catch(() => undefined);
     return next ? { ...view, next } : view;
   }
 
@@ -528,6 +575,7 @@ export class GameService {
     const died = !run.alive && run.death?.questionId === rec.questionId;
     return {
       outcome: rec.outcome,
+      bite: rec.questionId === "BITE",
       timedOut: rec.choice === "TIMEOUT",
       line: rec.questionId === "BITE" ? (rec.choice === "CONFESSED" ? BITE.confessed : BITE.hidden) : rec.line,
       hearts: rec.heartsAfter,

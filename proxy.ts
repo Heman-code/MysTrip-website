@@ -11,7 +11,7 @@ const withAuth = auth(async (req) => {
   const isLoggedIn = !!req.auth;
   const { pathname, searchParams } = req.nextUrl;
 
-  const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register") || pathname.startsWith("/play/profile");
+  const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register") || pathname.startsWith("/play/");
 
   if (needsLogin && !isLoggedIn) {
     const loginUrl = new URL("/auth/login", req.url);
