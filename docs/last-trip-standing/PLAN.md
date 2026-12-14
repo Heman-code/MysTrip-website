@@ -46,6 +46,7 @@ New tables (names final in Phase 0): `game_squads`, `game_squad_members`, `game_
 Protections built into the schema, not just the code:
 - One bite per squad (partial unique index), max 4 members (checked inside a transaction with a row lock), one vote per member, one answer per question per run (so a double-tap can't answer twice).
 - **Gate:** migration SQL reviewed by you → applied to a Neon branch first → tests run against it → applied to main DB.
+- **Status (15 Dec):** schema in `lib/db/schema.ts`, migration + rollback in `lib/db/migrations/`, store in `lib/game/store/`. 16 store tests on PGlite pass (5 deliberate guard breaks all caught); `drizzle-kit push` sees no difference; build OK; bundle 2,350 KiB gzip. Waiting on: Neon backup branch + test branch → `scripts/game-db-apply.ts` + `scripts/game-race-test.ts` on the branch → your OK → production.
 
 ### Phase 3 — Sign-in and profile (16–17 Dec)
 - Add Google login next to the current email login (today the site has email + password only). Same email = same account, so existing users keep their trips and coupons.
