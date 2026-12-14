@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { gameService } from "@/lib/game/service/http";
+import { gameService, gamePaused } from "@/lib/game/service/http";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
   if (!secret || !sameSecret(req.headers.get("x-cron-secret") ?? "", secret)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  if (gamePaused()) return NextResponse.json({ settled: 0, paused: true }, { headers: { "Cache-Control": "no-store" } });
   const svc = await gameService();
   const settled = await svc.sweepDeadlines(200);
   return NextResponse.json({ settled }, { headers: { "Cache-Control": "no-store" } });

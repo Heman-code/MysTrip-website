@@ -21,6 +21,27 @@ const MAX_BODY = 2048;
 
 export type Limit = "lobby" | "play" | "read";
 
+/**
+ * Kill switch: set the Worker secret GAME_ENABLED to "false" to pause every
+ * game request (no rebuild; `wrangler secret put` takes effect in seconds).
+ * Players see "paused, your game is saved" and carry on when it's switched back.
+ * Admin pages keep working.
+ */
+export function gamePaused(): boolean {
+  return process.env.GAME_ENABLED === "false";
+}
+
+/** True when the request's Origin is this site (or absent, as on same-origin GETs). */
+export function sameSite(req: NextRequest, required = false): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return !required;
+  try {
+    return new URL(origin).host === req.headers.get("host");
+  } catch {
+    return false; // "null" (sandboxed frames, some redirects) or junk
+  }
+}
+
 let limiters: Record<Limit, Ratelimit> | null = null;
 function limiter(kind: Limit): Ratelimit {
   limiters ??= (() => {
@@ -60,17 +81,18 @@ function json(data: unknown, status = 200) {
 
 export function gameRoute(limit: Limit, handler: (ctx: Ctx) => Promise<unknown>) {
   return async (req: NextRequest): Promise<NextResponse> => {
+    if (gamePaused()) {
+      return NextResponse.json(
+        { error: "The game is paused for a few minutes. Your progress is saved.", code: "paused" },
+        { status: 503, headers: { ...NO_STORE, "Retry-After": "30" } },
+      );
+    }
     const session = await auth();
     const userId = session?.user?.id;
     if (!userId) return json({ error: "Please log in to play.", code: "unauthorized" }, 401);
 
-    if (req.method !== "GET") {
-      // Same-site only. (Session cookies are SameSite=Lax too; this is the second lock.)
-      const origin = req.headers.get("origin");
-      if (origin && new URL(origin).host !== req.headers.get("host")) {
-        return json({ error: "Forbidden.", code: "forbidden" }, 403);
-      }
-    }
+    // Same-site only. (Session cookies are SameSite=Lax too; this is the second lock.)
+    if (req.method !== "GET" && !sameSite(req)) return json({ error: "Forbidden.", code: "forbidden" }, 403);
 
     // Lobby actions (create / join / lock) wait for the rate limit first. Play and
     // read requests check it at the same time as the game work, to save a round trip:

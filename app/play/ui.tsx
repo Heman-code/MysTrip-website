@@ -79,12 +79,15 @@ function SoundToggle() {
 
 function ConnectionStrip() {
   const [offline, setOffline] = useState(false);
-  useEffect(() => onConnection(({ offline }) => setOffline(offline)), []);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => onConnection(({ offline, paused }) => { setOffline(offline); setPaused(!!paused); }), []);
   // Fixed height either way, so the page never jumps when the strip appears.
   return (
     <div className="h-6 shrink-0 flex items-center justify-center text-[11px] gap-1.5 transition-opacity"
       style={{ opacity: offline ? 1 : 0, color: C.dim }} aria-live="polite">
-      {offline && <><WifiOff size={12} /> Reconnecting… your game is saved</>}
+      {offline && (paused
+        ? <>Game paused for a few minutes… your game is saved</>
+        : <><WifiOff size={12} /> Reconnecting… your game is saved</>)}
     </div>
   );
 }

@@ -266,6 +266,37 @@ describe("whole games", () => {
     assert.equal(s!.status, "revealed");
     assert.equal(s!.result!.kind, "CONFESSED");
   });
+
+  test("two last votes at the same moment: both succeed, no error for the slower one", async () => {
+    await setup(seededRng(5));
+    const sq = await lockedSquad(3);
+    for (const u of users.slice(0, 3)) await playThrough(sq.id, u);
+    const before = await store.getSquad(sq.id);
+    if (before!.status !== "council") return; // this seed confessed; covered elsewhere
+    await svc.vote(sq.id, users[0], "TRUST");
+    // P1's vote lands, then P2's vote closes the Council before P1's request reads it back.
+    const realGet = svc.getCouncil.bind(svc);
+    svc.getCouncil = async (id, uid) => { await svc.vote(sq.id, users[2], "TRUST"); svc.getCouncil = realGet; return realGet(id, uid); };
+    const r = await svc.vote(sq.id, users[1], "TRUST");
+    assert.equal(r.revealed, true);
+    assert.equal((await store.getSquad(sq.id))!.status, "revealed");
+  });
+
+  test("confession: a reveal left half-way (crash after the Council opened) finishes on the next look", async () => {
+    await setup(() => 0.01);
+    const sq = await lockedSquad(3);
+    for (const u of users.slice(0, 2)) await playThrough(sq.id, u, () => "A", "CONFESSED");
+    // The last finisher's request dies between opening the Council and the reveal.
+    const real = (svc as unknown as { finalize: unknown }).finalize;
+    (svc as unknown as { finalize: unknown }).finalize = async () => { throw new Error("worker killed"); };
+    await assert.rejects(playThrough(sq.id, users[2], () => "A", "CONFESSED"));
+    (svc as unknown as { finalize: unknown }).finalize = real;
+    assert.equal((await store.getSquad(sq.id))!.status, "council", "left half-way");
+    // Anyone opening the squad (or the Council) finishes it: no empty vote screen.
+    assert.equal(await code(svc.getCouncil(sq.id, users[1])), "not_now");
+    assert.equal((await svc.getSquad(sq.id, users[0])).status, "revealed");
+    assert.equal((await svc.getReveal(sq.id, users[2])).title.length > 0, true);
+  });
 });
 
 describe("deadlines", () => {

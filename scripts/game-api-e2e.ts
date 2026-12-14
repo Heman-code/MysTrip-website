@@ -84,8 +84,14 @@ async function main() {
       void password;
       const wa = `9${String(100000000 + Math.floor(Math.random() * 899999999))}`;
       secretsSeen.push(email, `+91${wa}`);
-      const p = await c.req("PUT", "/api/play/profile", { fullName: `Tester ${i}`, whatsapp: wa, isMuj: true, studyYear: 2, branch: "CSE", registrationNo: `E2E${tag}${i}`.toUpperCase() });
+      const reg = `E2E${tag}${i}`.toUpperCase();
+      const p = await c.req("PUT", "/api/play/profile", { fullName: `Tester ${i}`, whatsapp: wa, isMuj: true, studyYear: 2, branch: "CSE", registrationNo: reg });
       assert.equal(p.status, 200, p.text);
+      secretsSeen.push(reg); // registration numbers never appear in game responses
+      if (i === 0) {
+        const cross = await c.req("PUT", "/api/play/profile", { fullName: "x" }, { origin: "https://evil.example" });
+        assert.equal(cross.status, 403, "cross-site profile save");
+      }
       clients.push(c);
     }
     secretsSeen.push(...userIds);
@@ -117,9 +123,18 @@ async function main() {
     assert.equal((await outsider.req("POST", `/api/play/squads/${squadId}/turn`, { questionId: "1.1", choice: "A" })).status, 404);
     assert.equal((await insiders[0].req("GET", `/api/play/squads/not-a-uuid`)).status, 404);
     assert.equal((await insiders[0].req("POST", `/api/play/squads/${squadId}`, { action: "lock" }, { origin: "https://evil.example" })).status, 403);
+    assert.equal((await insiders[0].req("POST", `/api/play/squads/${squadId}`, { action: "lock" }, { origin: "null" })).status, 403);
     assert.equal((await insiders[0].req("POST", `/api/play/squads/${squadId}`, "{not json")).status, 400);
     assert.equal((await insiders[0].req("POST", `/api/play/squads/${squadId}`, { action: "x".repeat(3000) })).status, 413);
-    pass("outsider gets 404 everywhere; bad ids 404; cross-site 403; bad JSON 400; oversized 413");
+    pass("outsider gets 404 everywhere; bad ids 404; cross-site and Origin: null 403; cross-site profile save 403; bad JSON 400; oversized 413");
+
+    // Admin routes don't exist for players (404, not 403: nothing to discover).
+    for (const path of ["", "/squads", "/shares", "/export", "/draw"]) {
+      assert.equal((await insiders[0].req("GET", `/api/admin/game${path}`)).status, 404, `admin GET ${path}`);
+    }
+    assert.equal((await insiders[0].req("POST", "/api/admin/game/draw", { action: "dryrun", rank: 1 }, { origin: BASE })).status, 404);
+    assert.equal((await anon.req("GET", "/api/admin/game/export")).status, 404);
+    pass("admin API: 404 for players and logged-out visitors");
 
     assert.equal((await insiders[1].req("POST", `/api/play/squads/${squadId}`, { action: "lock" })).data.code, "not_creator");
     const lock = await insiders[0].req("POST", `/api/play/squads/${squadId}`, { action: "lock" });
@@ -203,6 +218,28 @@ async function main() {
     assert.equal((await insiders[1].req("POST", `/api/play/squads/${squadId}/reveal`, { instagram: "@tester.one" })).status, 200);
     assert.equal((await insiders[1].req("POST", `/api/play/squads/${squadId}/reveal`, { instagram: "<script>" })).status, 400);
     pass("share claim accepted after the reveal; junk handle refused");
+
+    // Each finisher's own ₹100 coupon is in their own view only; nobody sees
+    // another player's coupon code or share handle in any response.
+    const views = await Promise.all(insiders.map((c) => c.req("GET", `/api/play/squads/${squadId}`)));
+    const codes = views.map((v) => (v.data.myCoupon as { code?: string } | null)?.code ?? null);
+    const finished = codes.filter(Boolean).length;
+    assert.equal(new Set(codes.filter(Boolean)).size, finished, "coupon codes are per person");
+    for (const [i, c] of insiders.entries()) {
+      const others = codes.filter((x, j) => x && j !== i) as string[];
+      if (i !== 1) others.push("tester.one");
+      for (const path of ["", "/reveal"]) scan(`P${i} ${path || "squad"}`, (await c.req("GET", `/api/play/squads/${squadId}${path}`)).text, others);
+      scan(`P${i} list`, (await c.req("GET", "/api/play/squads")).text, others);
+    }
+    scan("outsider list", (await outsider.req("GET", "/api/play/squads")).text, codes.filter(Boolean) as string[]);
+    pass(`coupons: ${finished} finishers each see only their own code; no one sees another's coupon or share handle`);
+
+    // Rate limit: the read limit is 60 a minute per player.
+    const burst = await Promise.all(Array.from({ length: 70 }, () => outsider.req("GET", "/api/play/squads")));
+    const limitedCount = burst.filter((b) => b.status === 429).length;
+    assert.ok(limitedCount >= 5, `70 reads in a burst → ${limitedCount} refused`);
+    assert.equal(burst.find((b) => b.status === 429)?.data.code, "rate_limited");
+    pass(`rate limit: 70 reads at once → ${70 - limitedCount} served, ${limitedCount} refused with 429`);
 
     // Cron endpoint: hidden without the secret, works with it.
     assert.equal((await anon.req("POST", "/api/play/cron")).status, 404);

@@ -11,6 +11,7 @@ import { isAdminRole, isSuperAdminRole } from "@/lib/admin-auth";
 import { neonGameSql, GameDbError } from "@/lib/game/store/sql";
 import { DEFAULT_CONFIG } from "@/lib/game/service/service";
 import { GameError } from "@/lib/game/service/errors";
+import { sameSite } from "@/lib/game/service/http";
 import { AdminService } from "./service";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -40,8 +41,7 @@ export function adminRoute(handler: (ctx: AdminCtx) => Promise<unknown>) {
     if (!me || !isAdminRole(me.role)) return json({ error: "Not found" }, 404);
 
     if (req.method !== "GET") {
-      const origin = req.headers.get("origin");
-      if (!origin || new URL(origin).host !== req.headers.get("host")) return json({ error: "Forbidden." }, 403);
+      if (!sameSite(req, true)) return json({ error: "Forbidden." }, 403);
     }
     let body: Record<string, unknown> = {};
     if (req.method !== "GET") {

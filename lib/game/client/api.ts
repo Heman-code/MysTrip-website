@@ -14,14 +14,14 @@ export class ApiError extends Error {
   }
 }
 
-type Listener = (state: { offline: boolean }) => void;
+type Listener = (state: { offline: boolean; paused?: boolean }) => void;
 const listeners = new Set<Listener>();
 /** Lets the game show a "Reconnecting…" strip while requests are being retried. */
 export function onConnection(fn: Listener): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-const announce = (offline: boolean) => listeners.forEach((l) => l({ offline }));
+const announce = (offline: boolean, paused = false) => listeners.forEach((l) => l({ offline, paused }));
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,6 +50,12 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
     if (res.ok) {
       if (attempt > 0) announce(false);
       return data as T;
+    }
+    if (res.status === 503 && data.code === "paused") {
+      // Kill switch on: wait it out (however long), then carry on exactly where we were.
+      announce(true, true);
+      await sleep(15_000);
+      continue;
     }
     if ((res.status === 429 || res.status === 503) && attempt < 6) {
       announce(true);

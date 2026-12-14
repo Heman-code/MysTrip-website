@@ -212,7 +212,10 @@ export class GameService {
     const closed = t >= this.config.closesAt;
     if (squad.status === "forming" || squad.status === "playing") return closed;
     if (squad.status === "council") {
-      return closed || answered >= total || (squad.councilOpenedAt != null && t >= squad.councilOpenedAt + RULES.councilWindowHours * HOUR);
+      // No clue cards = a confession: there's no vote, so it goes straight to the reveal.
+      // (Normally done the moment the Council opens; this catches one left half-way.)
+      const noVote = Array.isArray(squad.clues) && squad.clues.length === 0;
+      return noVote || closed || answered >= total || (squad.councilOpenedAt != null && t >= squad.councilOpenedAt + RULES.councilWindowHours * HOUR);
     }
     return false;
   }
@@ -675,7 +678,13 @@ export class GameService {
     await this.applyDeadlines(squadId); // closes the Council if that was the last vote
     const after = await this.store.getSquad(squadId);
     if (after?.status === "revealed") return { revealed: true, council: null };
-    return { revealed: false, council: await this.getCouncil(squadId, userId) };
+    try {
+      return { revealed: false, council: await this.getCouncil(squadId, userId) };
+    } catch (e) {
+      // Another member's vote closed the Council a moment after ours: ours counted, go to the reveal.
+      if (e instanceof GameError && e.code === "not_now") return { revealed: true, council: null };
+      throw e;
+    }
   }
 
   // ── Reveal ─────────────────────────────────────────────────────────────
@@ -729,7 +738,8 @@ export class GameService {
       const members = await this.store.getMembers(squadId);
       const allIn = members.every((m) => m.vote != null || m.duoChoice != null);
       const windowOver = squad.councilOpenedAt != null && t >= squad.councilOpenedAt + RULES.councilWindowHours * HOUR;
-      if (allIn || windowOver || closed) await this.finalize(squadId, false);
+      const noVote = councilMode(this.toEngineMembers(members)) === "NONE";
+      if (allIn || windowOver || closed || noVote) await this.finalize(squadId, false);
     }
   }
 

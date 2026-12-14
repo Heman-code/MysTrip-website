@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { withDbRetry } from "@/lib/db/withRetry";
 import { gameProfileRatelimit } from "@/lib/ratelimit";
+import { sameSite } from "@/lib/game/service/http";
 import { validateProfile, isProfileComplete, isPrizeProfile, MUJ_COLLEGE } from "@/lib/game/profile";
 
 // The signed-in player's own contest profile. Nothing here ever returns
@@ -55,6 +56,7 @@ export async function PUT(req: NextRequest) {
   const session = await auth();
   const userId = session?.user?.id;
   if (!userId) return NextResponse.json({ error: "Please log in." }, { status: 401, headers: noStore });
+  if (!sameSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403, headers: noStore });
 
   const { success } = await gameProfileRatelimit.limit(userId);
   if (!success) return NextResponse.json({ error: "Too many saves. Try again in a few minutes." }, { status: 429, headers: noStore });
