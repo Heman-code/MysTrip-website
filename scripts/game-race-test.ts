@@ -18,6 +18,7 @@ if (new URL(target).host === new URL(process.env.DATABASE_URL ?? "http://none").
   throw new Error("Refusing: GAME_DB_URL is the production database. Use a branch.");
 }
 
+async function main(target: string) {
 const sql = await neonGameSql(target);
 const store = new GameStore(sql);
 const rng = cryptoRng();
@@ -92,3 +93,6 @@ try {
   await sql.query(`DELETE FROM users WHERE email LIKE $1`, [`race-${tag}-%@race.invalid`]).catch(() => {});
   console.log(results.join("\n"));
 }
+}
+
+main(target).catch((err) => { console.error(err instanceof Error ? err.message : err); process.exit(1); });

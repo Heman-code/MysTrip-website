@@ -23,6 +23,7 @@ if (isProduction && !(args.has("--production") && args.has("--i-made-a-backup"))
 }
 
 const file = path.join(process.cwd(), "lib/db/migrations/0001_last_trip_standing.sql");
+async function main() {
 const pool = new Pool({ connectionString: target });
 try {
   const { rows } = await pool.query(`SELECT to_regclass('public.game_squads') IS NOT NULL AS applied`);
@@ -39,3 +40,6 @@ try {
 } finally {
   await pool.end();
 }
+}
+
+main().catch((err) => { console.error(err instanceof Error ? err.message : err); process.exit(1); });
