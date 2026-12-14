@@ -1,7 +1,7 @@
 # Last Trip Standing — Build Plan
 
 Source of truth: "Last Trip Standing — Story & Question Bible" (Tab 1.docx, 14 Dec 2026).
-Live window: 20 Dec 2026 → 31 Dec 2026 23:59 IST. Live draw: 1 Jan 2027.
+Live window: 14 Dec 2026 → 31 Dec 2026 23:59 IST (opened early on 14 Dec at Hemant's request; the Bible says 20 Dec). Live draw: 1 Jan 2027.
 Build window: 15 Dec → 19 Dec (5 days). Everything below is sized to that.
 
 ---

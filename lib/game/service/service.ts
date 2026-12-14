@@ -184,7 +184,7 @@ export class GameService {
 
   private assertOpen() {
     const t = this.now();
-    if (t < this.config.startsAt) throw new GameError("not_open", "The game opens on 20 December.");
+    if (t < this.config.startsAt) throw new GameError("not_open", "The game hasn't opened yet.");
     if (t >= this.config.closesAt) throw new GameError("closed", "The game closed at 11:59 PM on 31 December.");
   }
 

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Last Trip Standing · MysTrip",
-  description: "A 10-minute zombie survival game for 2–4 friends. Seven chapters, three hearts, one of you might be bitten. 20–31 December.",
+  description: "A 10-minute zombie survival game for 2–4 friends. Seven chapters, three hearts, one of you might be bitten. 14–31 December.",
   openGraph: {
     title: "Last Trip Standing",
     description: "Seven chapters. Three hearts. One of you might not be who you think. Make it to 2027.",
