@@ -1,7 +1,7 @@
-// Applies lib/db/migrations/0001_last_trip_standing.sql to the database in GAME_DB_URL.
+// Applies a Last Trip Standing migration to the database in GAME_DB_URL.
 //
-//   GAME_DB_URL=<branch url> npx tsx scripts/game-db-apply.ts            # a Neon branch
-//   GAME_DB_URL=<prod url>   npx tsx scripts/game-db-apply.ts --production --i-made-a-backup
+//   GAME_DB_URL=<branch url> npx tsx scripts/game-db-apply.ts [0001|0002]            # a Neon branch
+//   GAME_DB_URL=<prod url>   npx tsx scripts/game-db-apply.ts 0002 --production --i-made-a-backup
 //
 // Refuses production unless both flags are given, refuses to run twice, and
 // never prints the connection string.
@@ -22,13 +22,33 @@ if (isProduction && !(args.has("--production") && args.has("--i-made-a-backup"))
   throw new Error("GAME_DB_URL is the production database. Make a Neon backup branch first, then pass --production --i-made-a-backup.");
 }
 
-const file = path.join(process.cwd(), "lib/db/migrations/0001_last_trip_standing.sql");
+const which = args.has("0002") ? "0002" : "0001";
+const MIGRATIONS = {
+  "0001": {
+    file: "0001_last_trip_standing.sql",
+    applied: `SELECT to_regclass('public.game_squads') IS NOT NULL AS applied`,
+  },
+  "0002": {
+    file: "0002_lts_coupons.sql",
+    applied: `SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'coupons' AND column_name = 'source') AS applied`,
+    check: `SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'coupons' AND column_name IN ('trip_id','source'))::int AS columns,
+                   (SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'coupon_type' AND e.enumlabel LIKE 'game_%')::int AS coupon_types,
+                   (SELECT count(*) FROM pg_indexes WHERE indexname = 'coupons_user_source_idx')::int AS indexes`,
+    expect: "(expect 2 columns, 2 coupon types, 1 index)",
+  },
+} as const;
+const file = path.join(process.cwd(), "lib/db/migrations", MIGRATIONS[which].file);
 async function main() {
 const pool = new Pool({ connectionString: target });
 try {
-  const { rows } = await pool.query(`SELECT to_regclass('public.game_squads') IS NOT NULL AS applied`);
+  const { rows } = await pool.query(MIGRATIONS[which].applied);
   if (rows[0].applied) {
-    console.log("Already applied: game_squads exists. Nothing done.");
+    console.log(`Already applied: ${MIGRATIONS[which].file}. Nothing done.`);
+  } else if (which === "0002") {
+    await pool.query(fs.readFileSync(file, "utf8"));
+    const m = MIGRATIONS["0002"];
+    const check = await pool.query(m.check);
+    console.log(`Applied 0002 to ${isProduction ? "PRODUCTION" : "branch"} ${host(target)}:`, check.rows[0], m.expect);
   } else {
     await pool.query(fs.readFileSync(file, "utf8")); // the file has its own BEGIN/COMMIT
     const check = await pool.query(

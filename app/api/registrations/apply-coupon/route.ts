@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { coupons } from "@/lib/db/schema";
+import { coupons, trips } from "@/lib/db/schema";
+import { getDbTripBySlug } from "@/lib/db/trips";
 import { getActiveAmbassadorByCode } from "@/lib/referral";
 
 export async function POST(req: NextRequest) {
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
 
-  const { code } = await req.json();
+  const { code, slug } = await req.json();
   if (typeof code !== "string" || !code.trim()) {
     return NextResponse.json({ error: "Enter a coupon code." }, { status: 400 });
   }
@@ -28,6 +29,13 @@ export async function POST(req: NextRequest) {
     }
     if (coupon.isUsed) {
       return NextResponse.json({ error: "That coupon's already been used." }, { status: 409 });
+    }
+    if (coupon.tripId) {
+      const trip = typeof slug === "string" ? await getDbTripBySlug(slug) : null;
+      if (!trip || trip.id !== coupon.tripId) {
+        const [only] = await db.select({ title: trips.title }).from(trips).where(eq(trips.id, coupon.tripId)).limit(1);
+        return NextResponse.json({ error: `That coupon only works on ${only?.title ?? "one specific trip"}.` }, { status: 400 });
+      }
     }
     return NextResponse.json({
       ok: true,

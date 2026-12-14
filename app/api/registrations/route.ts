@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { coupons, registrations, trips, users } from "@/lib/db/schema";
 import { getDbTripBySlug, revalidateTripsCache } from "@/lib/db/trips";
-import { computeDiscount } from "@/lib/coupons";
+import { claimCoupon, computeDiscount, couponFitsTrip, releaseCoupon } from "@/lib/coupons";
 import { computeAmbassadorDiscount, computeCommission } from "@/lib/ambassadors";
 import { getActiveAmbassadorByCode } from "@/lib/referral";
 import { extractGaClientId } from "@/lib/ga4-server";
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     if (found) {
-      if (found.userId !== session.user.id || found.isUsed) {
+      if (found.userId !== session.user.id || found.isUsed || !couponFitsTrip(found, trip.id)) {
         return NextResponse.json(
           { error: "That coupon is no longer valid. Please go back and reapply, or continue without it." },
           { status: 409 }
@@ -95,11 +95,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (typeof paymentScreenshot !== "string" || !paymentScreenshot.startsWith("data:image/")) {
-    return NextResponse.json({ error: "Please upload a payment screenshot." }, { status: 400 });
-  }
-  if (paymentScreenshot.length > MAX_SCREENSHOT_BASE64_LENGTH) {
-    return NextResponse.json({ error: "Screenshot is too large. Please upload an image under 4MB." }, { status: 400 });
+  // A coupon that covers the whole price (the Last Trip Standing free trip)
+  // leaves nothing to pay, so there's no payment screenshot to ask for.
+  const nothingToPay = finalAmount === 0 && coupon !== null;
+  if (!nothingToPay) {
+    if (typeof paymentScreenshot !== "string" || !paymentScreenshot.startsWith("data:image/")) {
+      return NextResponse.json({ error: "Please upload a payment screenshot." }, { status: 400 });
+    }
+    if (paymentScreenshot.length > MAX_SCREENSHOT_BASE64_LENGTH) {
+      return NextResponse.json({ error: "Screenshot is too large. Please upload an image under 4MB." }, { status: 400 });
+    }
   }
 
   const dbTripId = trip.id;
@@ -125,6 +130,15 @@ export async function POST(req: NextRequest) {
   // two people submitting for the last seat at the same instant can't both
   // succeed (the earlier plain "+1 with no condition" update, run after the
   // insert, had exactly that race).
+  // The coupon is claimed first, atomically, so the same coupon can never pay
+  // for two bookings (two tabs, a double tap); it's released if the seat isn't.
+  if (coupon && !(await claimCoupon(coupon.id, session.user.id))) {
+    return NextResponse.json(
+      { error: "That coupon is no longer valid. Please go back and reapply, or continue without it." },
+      { status: 409 }
+    );
+  }
+
   const [slotClaim] = await db
     .update(trips)
     .set({ bookedSlots: sql`${trips.bookedSlots} + 1` })
@@ -132,29 +146,37 @@ export async function POST(req: NextRequest) {
     .returning({ id: trips.id });
 
   if (!slotClaim) {
+    if (coupon) await releaseCoupon(coupon.id);
     return NextResponse.json({ error: "This trip is full. Please check back for the next batch." }, { status: 409 });
   }
 
-  const [registration] = await db
-    .insert(registrations)
-    .values({
-      userId: session.user.id,
-      tripId: dbTripId,
-      bookingStatus: "pending_payment",
-      amount: finalAmount.toString(),
-      discountApplied: discountAmount > 0,
-      discountAmount: discountAmount.toString(),
-      couponId: coupon?.id ?? null,
-      referralCode,
-      referredAmbassadorId,
-      referralCommissionSnapshot: referralCommissionSnapshot !== null ? referralCommissionSnapshot.toString() : null,
-      whatsappNumber: whatsappNumber.trim(),
-      guardianPhone: guardianPhone.trim(),
-      collegeRegNumber: collegeRegNumber.trim(),
-      paymentScreenshot,
-      gaClientId,
-    })
-    .returning({ id: registrations.id });
+  let registration: { id: string };
+  try {
+    [registration] = await db
+      .insert(registrations)
+      .values({
+        userId: session.user.id,
+        tripId: dbTripId,
+        bookingStatus: "pending_payment",
+        amount: finalAmount.toString(),
+        discountApplied: discountAmount > 0,
+        discountAmount: discountAmount.toString(),
+        couponId: coupon?.id ?? null,
+        referralCode,
+        referredAmbassadorId,
+        referralCommissionSnapshot: referralCommissionSnapshot !== null ? referralCommissionSnapshot.toString() : null,
+        whatsappNumber: whatsappNumber.trim(),
+        guardianPhone: guardianPhone.trim(),
+        collegeRegNumber: collegeRegNumber.trim(),
+        paymentScreenshot: nothingToPay ? null : paymentScreenshot,
+        gaClientId,
+      })
+      .returning({ id: registrations.id });
+  } catch (err) {
+    if (coupon) await releaseCoupon(coupon.id);
+    await db.update(trips).set({ bookedSlots: sql`greatest(${trips.bookedSlots} - 1, 0)` }).where(eq(trips.id, dbTripId));
+    throw err;
+  }
 
   revalidatePath("/", "layout");
   revalidateTripsCache();
@@ -165,7 +187,7 @@ export async function POST(req: NextRequest) {
   if (coupon) {
     await db
       .update(coupons)
-      .set({ isUsed: true, usedAt: new Date(), usedOnRegistrationId: registration.id })
+      .set({ usedOnRegistrationId: registration.id })
       .where(eq(coupons.id, coupon.id));
   }
 

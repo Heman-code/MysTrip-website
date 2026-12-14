@@ -8,9 +8,10 @@ import { Award, Camera, Check, Download, Share2, Ticket } from "lucide-react";
 import { playApi, ApiError, type RevealResponse } from "@/lib/game/client/api";
 import { drawCard, fateStatus, shareCard } from "@/lib/game/client/card";
 import { buzz, play } from "@/lib/game/client/sound";
-import { Btn, C, Notice, Spinner, Story } from "../ui";
+import { Btn, C, CouponCard, Notice, Spinner, Story } from "../ui";
+import type { SquadView } from "@/lib/game/client/api";
 
-export default function Reveal({ squadId }: { squadId: string }) {
+export default function Reveal({ squadId, coupon }: { squadId: string; coupon: SquadView["myCoupon"] }) {
   const [r, setR] = useState<RevealResponse | null>(null);
   const [error, setError] = useState("");
   const [line, setLine] = useState(0);
@@ -44,10 +45,10 @@ export default function Reveal({ squadId }: { squadId: string }) {
     );
   }
 
-  return <Result r={r} squadId={squadId} />;
+  return <Result r={r} squadId={squadId} coupon={coupon} />;
 }
 
-function Result({ r, squadId }: { r: RevealResponse; squadId: string }) {
+function Result({ r, squadId, coupon }: { r: RevealResponse; squadId: string; coupon: SquadView["myCoupon"] }) {
   const me = r.fates.find((f) => f.memberId === r.meMemberId);
   return (
     <div className="flex-1 flex flex-col pt-4 pb-4">
@@ -91,6 +92,8 @@ function Result({ r, squadId }: { r: RevealResponse; squadId: string }) {
       <p className="mt-6 text-sm italic leading-relaxed" style={{ color: C.faint }}>{r.closing}</p>
 
       <ShareCard r={r} squadId={squadId} />
+
+      <CouponCard coupon={coupon} />
 
       <div className="mt-6 grid gap-2">
         <Link href="/play"><Btn variant="ghost">Play with another squad</Btn></Link>

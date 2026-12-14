@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Check, Copy, Upload, ArrowRight, ShieldCheck, Tag, Sparkles, X } from "lucide-react";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
+import { couponLabel } from "@/lib/coupon-label";
 
 interface TripSummary {
   slug: string;
@@ -106,7 +107,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
       const res = await fetch("/api/registrations/apply-coupon", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, slug: trip.slug }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -185,9 +186,11 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
     }
   };
 
+  const nothingToPay = quote?.finalAmount === 0;
+
   const goToDetails = () => {
     setError("");
-    if (!confirmedPaid) {
+    if (!confirmedPaid && !nothingToPay) {
       setError("Please confirm you've completed the payment to continue.");
       return;
     }
@@ -202,7 +205,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
       setError("Please fill in all required fields.");
       return;
     }
-    if (!screenshotData) {
+    if (!screenshotData && !nothingToPay) {
       setError("Please upload your payment screenshot before submitting.");
       return;
     }
@@ -223,7 +226,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
           guardianPhone,
           collegeRegNumber,
           couponCode: appliedCode,
-          paymentScreenshot: screenshotData,
+          paymentScreenshot: nothingToPay ? null : screenshotData,
         }),
       });
       const data = await res.json();
@@ -438,7 +441,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
                       <p className="text-sm font-bold text-white truncate">{appliedCode} applied</p>
                       <p className="text-xs text-white/40">
                         {appliedCoupon
-                          ? `${appliedCoupon.discountPercent}% off, up to ${formatCurrency(appliedCoupon.maxDiscountAmount)}`
+                          ? couponLabel(appliedCoupon.discountPercent, appliedCoupon.maxDiscountAmount)
                           : `${formatCurrency(ambassadorDisplayDiscount(trip.basePrice, appliedAmbassador!))} off`}
                       </p>
                     </div>
@@ -464,7 +467,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Sparkles size={16} style={{ color: "#FF6016" }} className="flex-shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-white">You&apos;ve got a coupon — {myCoupon.discountPercent}% off</p>
+                          <p className="text-sm font-bold text-white">You&apos;ve got a coupon — {couponLabel(myCoupon.discountPercent, myCoupon.maxDiscountAmount)}</p>
                           <p className="text-xs text-white/40 font-mono">{myCoupon.code}</p>
                         </div>
                       </div>
@@ -528,8 +531,8 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
             ) : (
               <>
                 <div>
-                  <h1 className="text-2xl font-bold text-white mb-1" style={{ fontFamily: "'Clash Display', sans-serif" }}>Pay via UPI</h1>
-                  <p className="text-white/40 text-sm">Scan and pay {formatCurrency(quote.finalAmount)} — then come back and confirm below.</p>
+                  <h1 className="text-2xl font-bold text-white mb-1" style={{ fontFamily: "'Clash Display', sans-serif" }}>{nothingToPay ? "Nothing to pay" : "Pay via UPI"}</h1>
+                  <p className="text-white/40 text-sm">{nothingToPay ? "Your coupon covers the whole trip. Continue to confirm your seat." : <>Scan and pay {formatCurrency(quote.finalAmount)} — then come back and confirm below.</>}</p>
                 </div>
 
                 {quote.discountAmount > 0 && (
@@ -549,6 +552,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
                   </div>
                 )}
 
+                {!nothingToPay && (<>
                 <div className="bg-white rounded-xl p-3 w-fit mx-auto">
                   <Image src={quote.qrDataUrl} alt="UPI QR code" width={220} height={220} unoptimized />
                 </div>
@@ -576,6 +580,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
                   />
                   <span className="text-sm text-white/70">I&apos;ve completed the payment of {formatCurrency(quote.finalAmount)} to the UPI ID above.</span>
                 </label>
+                </>)}
 
                 {error && (
                   <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm" style={{ background: "rgba(239,68,68,0.08)", border: "1.5px solid rgba(239,68,68,0.2)", color: "#f87171" }}>
@@ -589,7 +594,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
                   className="w-full py-4 rounded-xl font-bold text-white transition-all hover:opacity-90 flex items-center justify-center gap-2"
                   style={{ background: "#FF6016" }}
                 >
-                  I&apos;ve Paid — Continue <ArrowRight size={16} />
+                  {nothingToPay ? "Continue" : <>I&apos;ve Paid — Continue</>} <ArrowRight size={16} />
                 </button>
               </>
             )}
@@ -601,7 +606,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
           <form onSubmit={handleSubmit} className="rounded-2xl p-6 space-y-4" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
             <div>
               <h1 className="text-2xl font-bold text-white mb-1" style={{ fontFamily: "'Clash Display', sans-serif" }}>Almost there</h1>
-              <p className="text-white/40 text-sm">A few last details, plus your payment screenshot. You&apos;re basically already on the trip.</p>
+              <p className="text-white/40 text-sm">{nothingToPay ? "A few last details." : "A few last details, plus your payment screenshot."} You&apos;re basically already on the trip.</p>
             </div>
 
             {quote && quote.discountAmount > 0 && (
@@ -641,7 +646,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
               />
             </div>
 
-            <div>
+            {!nothingToPay && <div>
               <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-1.5">Payment Screenshot</label>
               <input
                 ref={fileInputRef}
@@ -673,7 +678,7 @@ export default function RegisterClient({ trip, upiId, userName, userEmail, myCou
                   <span className="text-xs text-white/40">Upload screenshot (image, max 4MB)</span>
                 </button>
               )}
-            </div>
+            </div>}
 
             <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <input

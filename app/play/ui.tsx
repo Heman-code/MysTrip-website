@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
-import { Heart, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { Heart, Ticket, Volume2, VolumeX, WifiOff } from "lucide-react";
 import { onConnection } from "@/lib/game/client/api";
 import { setSound, soundPreference } from "@/lib/game/client/sound";
 
@@ -139,4 +139,23 @@ export function Notice({ children, tone = "dim" }: { children: ReactNode; tone?:
 
 export function Spinner() {
   return <div className="w-6 h-6 rounded-full border-2 border-white/15 border-t-white/70 animate-spin" aria-label="Loading" />;
+}
+
+/** The Rs 100 finisher coupon: tap to copy the code. */
+export function CouponCard({ coupon }: { coupon: { code: string; label: string; used: boolean } | null }) {
+  const [copied, setCopied] = useState(false);
+  if (!coupon) return null;
+  return (
+    <button type="button" disabled={coupon.used}
+      onClick={() => navigator.clipboard?.writeText(coupon.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => {})}
+      className="w-full mt-6 p-4 rounded-2xl text-left flex items-center gap-3 disabled:opacity-60"
+      style={{ background: "rgba(255,96,22,0.08)", border: "1.5px dashed rgba(255,96,22,0.45)" }}>
+      <Ticket size={20} className="shrink-0" style={{ color: C.sunset }} />
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-semibold">{coupon.used ? "Coupon used" : `${coupon.label} your next MysTrip trip`}</span>
+        <span className="block text-xs mt-0.5" style={{ color: C.dim }}>For finishing. Apply it when you book.</span>
+      </span>
+      <span className="font-mono text-sm px-2.5 py-1.5 rounded-lg" style={{ background: "rgba(0,0,0,0.3)" }}>{copied ? "Copied" : coupon.code}</span>
+    </button>
+  );
 }

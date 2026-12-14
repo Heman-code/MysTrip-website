@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { coupons } from "@/lib/db/schema";
 
@@ -41,6 +41,29 @@ export async function issueWelcomeCoupon(userId: string, hasTraveledBefore: bool
     .returning();
 
   return coupon;
+}
+
+/** A coupon with a trip set only works on that trip. */
+export function couponFitsTrip(coupon: { tripId: string | null }, tripId: string): boolean {
+  return coupon.tripId == null || coupon.tripId === tripId;
+}
+
+/**
+ * Marks an unused coupon used, atomically: of two bookings racing with the
+ * same coupon, exactly one gets true. Call before taking the seat.
+ */
+export async function claimCoupon(couponId: string, userId: string): Promise<boolean> {
+  const rows = await db
+    .update(coupons)
+    .set({ isUsed: true, usedAt: new Date() })
+    .where(and(eq(coupons.id, couponId), eq(coupons.userId, userId), eq(coupons.isUsed, false)))
+    .returning({ id: coupons.id });
+  return rows.length === 1;
+}
+
+/** Undo claimCoupon when the booking it was claimed for didn't happen. */
+export async function releaseCoupon(couponId: string): Promise<void> {
+  await db.update(coupons).set({ isUsed: false, usedAt: null, usedOnRegistrationId: null }).where(eq(coupons.id, couponId));
 }
 
 export function computeDiscount(basePrice: number, discountPercent: number, maxDiscountAmount: number) {

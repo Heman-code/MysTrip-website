@@ -425,6 +425,10 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-all">
                   <Users size={15} className="text-blue-500" /> View all users
                 </button>
+                <a href="/admin/game"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-all">
+                  <BarChart2 size={15} className="text-emerald-500" /> Last Trip Standing
+                </a>
               </div>
             </div>
           </div>

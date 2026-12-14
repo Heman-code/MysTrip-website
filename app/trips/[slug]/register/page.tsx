@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { coupons } from "@/lib/db/schema";
 import { getDbTripBySlug } from "@/lib/db/trips";
+import { computeDiscount, couponFitsTrip } from "@/lib/coupons";
 import { UPI_ID } from "@/lib/upi";
 import RegisterClient from "./RegisterClient";
 
@@ -32,11 +33,16 @@ export default async function RegisterPage({ params }: Props) {
 
   const basePrice = Number(trip.basePrice);
 
-  const [myCoupon] = await db
+  // Offer the unused coupon worth the most on this trip (a player may hold a
+  // welcome coupon and contest coupons; only one applies per booking).
+  const myCoupons = await db
     .select()
     .from(coupons)
-    .where(and(eq(coupons.userId, session.user.id), eq(coupons.isUsed, false)))
-    .limit(1);
+    .where(and(eq(coupons.userId, session.user.id), eq(coupons.isUsed, false)));
+  const myCoupon = myCoupons
+    .filter((c) => couponFitsTrip(c, trip.id))
+    .map((c) => ({ c, off: computeDiscount(basePrice, c.discountPercent, Number(c.maxDiscountAmount)).discountAmount }))
+    .sort((a, b) => b.off - a.off)[0]?.c;
 
   return (
     <RegisterClient

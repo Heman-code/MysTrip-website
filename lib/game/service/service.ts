@@ -29,6 +29,8 @@ import { GameStore, type IssuedQuestion, type MemberRow, type SquadContext, type
 import { GameDbError } from "../store/sql";
 import { GameError, notFound } from "./errors";
 import { buildReveal, type RevealView } from "./reveal";
+import { FINISHER, FINISHER_SOURCE, couponCode } from "../prizes";
+import { couponLabel } from "../../coupon-label";
 
 export interface GameConfig {
   startsAt: number;
@@ -81,6 +83,8 @@ export interface SquadView {
   min: number;
   max: number;
   me: { memberId: string; chapter: number; finished: boolean };
+  /** Your Rs 100 finisher coupon, once you've finished any game (one per person). */
+  myCoupon: { code: string; label: string; used: boolean } | null;
   councilClosesAt: number | null;
   contestClosesAt: number;
 }
@@ -317,6 +321,19 @@ export class GameService {
     return this.squadView(squadId, userId);
   }
 
+  /** Issued on first ask; a coupon failure never breaks the game screen. */
+  private async finisherCoupon(userId: string): Promise<SquadView["myCoupon"]> {
+    for (let i = 0; i < 2; i++) {
+      try {
+        const c = await this.store.finisherCoupon(userId, couponCode("LTS"), FINISHER, FINISHER_SOURCE);
+        return c && { ...c, label: couponLabel(FINISHER.discountPercent, FINISHER.maxDiscountAmount) };
+      } catch (e) {
+        if (!(e instanceof GameDbError && e.code === "duplicate")) return null; // a code clash retries once
+      }
+    }
+    return null;
+  }
+
   private async squadView(squadId: string, userId: string): Promise<SquadView> {
     const squad = await this.store.getSquad(squadId);
     if (!squad) throw notFound();
@@ -345,6 +362,7 @@ export class GameService {
       min: RULES.squadMin,
       max: RULES.squadMax,
       me: { memberId: me.id, chapter: me.chapter, finished: me.finishedAt != null },
+      myCoupon: me.finishedAt != null ? await this.finisherCoupon(userId) : null,
       councilClosesAt: squad.councilOpenedAt ? squad.councilOpenedAt + RULES.councilWindowHours * HOUR : null,
       contestClosesAt: this.config.closesAt,
     };

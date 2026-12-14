@@ -1,7 +1,8 @@
 // Throwaway players on the Neon `game-test` branch, for trying the game in a
 // browser. Never touches production (refuses unless GAME_DB_URL is a branch).
 //
-//   npx tsx scripts/game-test-players.ts make 3 /path/out.json   → users with complete profiles + session tokens
+//   npx tsx scripts/game-test-players.ts make 3 /path/out.json   → users with complete MUJ profiles + session tokens
+//   … make 6 /path/out.json --admin                              → the first one is a super admin (test branch only)
 //   npx tsx scripts/game-test-players.ts clean                    → deletes every @play-test.invalid user and their squads
 //
 // A token goes in the `authjs.session-token` cookie on http://localhost:3000.
@@ -21,8 +22,11 @@ async function main() {
   if (cmd === "clean") {
     const ids = (await sql.query("select id from users where email like '%@play-test.invalid'")).map((r) => r.id);
     if (ids.length) {
+      await sql.query("delete from game_draws where winner_user_id = any($1) or squad_id in (select id from game_squads where creator_id = any($1))", [ids]);
       await sql.query("delete from game_squads where creator_id = any($1)", [ids]);
       await sql.query("delete from game_members where user_id = any($1)", [ids]);
+      // Only cancelled test bookings (from checkout tests); seats were already given back.
+      await sql.query("delete from registrations where user_id = any($1) and booking_status = 'canceled'", [ids]);
       await sql.query("delete from coupons where user_id = any($1)", [ids]);
       await sql.query("delete from users where id = any($1)", [ids]);
     }
@@ -32,17 +36,18 @@ async function main() {
   if (cmd !== "make" || !out) throw new Error("usage: make <n> <out.json> | clean");
 
   const tag = crypto.randomUUID().slice(0, 4);
-  const names = ["Aarav Mehta", "Diya Sharma", "Kabir Singh", "Meera Iyer"];
+  const role = (i: number) => (i === 0 && process.argv.includes("--admin") ? "super_admin" : "user");
+  const names = ["Aarav Mehta", "Diya Sharma", "Kabir Singh", "Meera Iyer", "Rohan Das", "Sana Khan", "Ishaan Rao", "Tara Nair"];
   const players = [];
   for (let i = 0; i < Number(n); i++) {
     const email = `p${i}-${tag}@play-test.invalid`;
     const wa = `+919${String(Math.floor(100000000 + Math.random() * 899999999))}`;
     const [u] = await sql.query(
-      `insert into users (full_name, email, whatsapp, college, study_year, branch)
-       values ($1, $2, $3, 'Manipal University Jaipur', 2, 'CSE') returning id`,
-      [names[i % names.length], email, wa]);
+      `insert into users (full_name, email, whatsapp, college, study_year, branch, registration_no, role)
+       values ($1, $2, $3, 'Manipal University Jaipur', 2, 'CSE', $4, $5) returning id`,
+      [names[i % names.length], email, wa, `TEST${tag.toUpperCase()}${1000 + i}`, role(i)]);
     const token = await encode({
-      token: { sub: u.id, id: u.id, name: names[i % names.length], email, role: "user", college: "Manipal University Jaipur" },
+      token: { sub: u.id, id: u.id, name: names[i % names.length], email, role: role(i), college: "Manipal University Jaipur" },
       secret: process.env.AUTH_SECRET!, salt: "authjs.session-token", maxAge: 6 * 3600,
     });
     players.push({ id: u.id, name: names[i % names.length], token });

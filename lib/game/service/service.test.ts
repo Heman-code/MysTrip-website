@@ -323,3 +323,30 @@ describe("idle removal (G8)", () => {
     assert.ok(["council", "revealed"].includes(after.status), "the two finished players aren't stuck waiting");
   });
 });
+
+describe("finisher coupon", () => {
+  beforeEach(() => setup());
+
+  test("Rs 100 coupon only after finishing, once per person across squads, safe when requested at once", async () => {
+    const a = await lockedSquad(2);
+    assert.equal((await svc.getSquad(a.id, users[0])).myCoupon, null, "not before finishing");
+    await playThrough(a.id, users[0]);
+    const [v1, v2, v3] = await Promise.all([0, 1, 2].map(() => svc.getSquad(a.id, users[0])));
+    assert.match(v1.myCoupon!.code, /^LTS-[A-HJ-NP-Z2-9]{8}$/);
+    assert.equal(v1.myCoupon!.label, "₹100 off");
+    assert.equal(v2.myCoupon!.code, v1.myCoupon!.code);
+    assert.equal(v3.myCoupon!.code, v1.myCoupon!.code);
+    assert.equal((await svc.getSquad(a.id, users[1])).myCoupon, null, "the partner hasn't finished");
+
+    // A second squad finished by the same player: still the same single coupon.
+    const sq = await svc.createSquad(players[0]);
+    await svc.joinSquad(players[2], sq.code);
+    await svc.lockSquad(sq.id, users[0]);
+    await playThrough(sq.id, users[0]);
+    assert.equal((await svc.getSquad(sq.id, users[0])).myCoupon!.code, v1.myCoupon!.code);
+
+    const rows = (await db.query<{ n: number; pct: number; cap: string; type: string }>(
+      `SELECT count(*)::int AS n, min(discount_percent) AS pct, min(max_discount_amount)::text AS cap, min(type::text) AS type FROM coupons WHERE user_id = $1`, [users[0]])).rows[0];
+    assert.deepEqual(rows, { n: 1, pct: 100, cap: "100.00", type: "game_finisher" });
+  });
+});

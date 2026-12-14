@@ -20,7 +20,7 @@ export const expenseCategoryEnum = pgEnum("expense_category", ["transport", "acc
 export const membershipTierEnum = pgEnum("membership_tier",   ["explorer", "adventurer", "summit"]);
 export const billingPeriodEnum  = pgEnum("billing_period",    ["monthly", "annual"]);
 export const membershipStatusEnum = pgEnum("membership_status", ["active", "canceled", "expired"]);
-export const couponTypeEnum       = pgEnum("coupon_type",       ["welcome_new", "welcome_returning"]);
+export const couponTypeEnum       = pgEnum("coupon_type",       ["welcome_new", "welcome_returning", "game_finisher", "game_prize"]);
 export const poiCategoryEnum      = pgEnum("poi_category",      ["fort", "palace", "temple", "market", "lake", "museum", "garden", "viewpoint", "food", "other"]);
 export const poiSourceEnum        = pgEnum("poi_source",        ["google_places", "manual"]);
 export const itineraryStatusEnum  = pgEnum("itinerary_status",  ["draft", "active", "completed"]);
@@ -166,9 +166,14 @@ export const coupons = pgTable("coupons", {
   usedAt:               timestamp("used_at"),
   usedOnRegistrationId: uuid("used_on_registration_id").references((): AnyPgColumn => registrations.id),
   createdAt:            timestamp("created_at").defaultNow(),
+  // Last Trip Standing (migration 0002): only valid on this trip, if set.
+  tripId:               uuid("trip_id").references((): AnyPgColumn => trips.id),
+  // What issued it ("lts:finisher", "lts:draw:1:winner"); one per user per source.
+  source:               varchar("source", { length: 40 }),
 }, (t) => ({
   codeIdx: index("coupons_code_idx").on(t.code),
   userIdx: index("coupons_user_idx").on(t.userId),
+  userSourceIdx: uniqueIndex("coupons_user_source_idx").on(t.userId, t.source).where(sql`${t.source} IS NOT NULL`),
 }));
 
 // ─── AMBASSADORS ──────────────────────────────────────────────────────────────

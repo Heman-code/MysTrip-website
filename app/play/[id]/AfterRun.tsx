@@ -1,13 +1,13 @@
 "use client";
 // After your own run: your end screen, who in the squad has finished, a
 // WhatsApp nudge for the ones who haven't, and the hand-off to the Council
-// (Phase 6 builds the Council and reveal screens themselves).
+// (Council.tsx and Reveal.tsx take it from there), plus your finisher coupon.
 
 import { useEffect } from "react";
 import Link from "next/link";
 import { Check, Flame, Hourglass, MessageCircle, Skull } from "lucide-react";
 import { playApi, type SquadView, type TurnView } from "@/lib/game/client/api";
-import { Btn, C, Notice } from "../ui";
+import { Btn, C, CouponCard, Notice } from "../ui";
 
 export default function AfterRun({ squad, view, onSquad, onFire }: {
   squad: SquadView;
@@ -48,6 +48,7 @@ export default function AfterRun({ squad, view, onSquad, onFire }: {
               ? <p className="text-xs uppercase tracking-[0.3em]" style={{ color: "#4ade80" }}>You made it to sunrise</p>
               : <p className="text-xs uppercase tracking-[0.3em] flex items-center gap-2" style={{ color: C.blood }}><Skull size={14} /> Ghost</p>}
             <p className="mt-3 text-xl leading-relaxed">{fin.endScreen}</p>
+            <CouponCard coupon={squad.myCoupon} />
           </div>
         </>
       )}

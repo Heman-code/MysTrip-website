@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
@@ -7,6 +7,7 @@ import { payouts, registrations, trips } from "@/lib/db/schema";
 import { sendServerEvent } from "@/lib/ga4-server";
 import { isAdminRole } from "@/lib/admin-auth";
 import { revalidateTripsCache } from "@/lib/db/trips";
+import { releaseCoupon } from "@/lib/coupons";
 
 export async function PATCH(
   req: NextRequest,
@@ -32,6 +33,7 @@ export async function PATCH(
       gaClientId: registrations.gaClientId,
       referredAmbassadorId: registrations.referredAmbassadorId,
       referralCommissionSnapshot: registrations.referralCommissionSnapshot,
+      couponId: registrations.couponId,
     })
     .from(registrations)
     .where(eq(registrations.id, id))
@@ -44,10 +46,15 @@ export async function PATCH(
     return NextResponse.json({ error: "Registration already reviewed" }, { status: 409 });
   }
 
-  await db
+  // Conditional, so two admins reviewing the same booking can't both act on it.
+  const reviewed = await db
     .update(registrations)
     .set({ bookingStatus: action === "confirm" ? "confirmed" : "canceled" })
-    .where(eq(registrations.id, id));
+    .where(and(eq(registrations.id, id), eq(registrations.bookingStatus, "pending_payment")))
+    .returning({ id: registrations.id });
+  if (reviewed.length === 0) {
+    return NextResponse.json({ error: "Registration already reviewed" }, { status: 409 });
+  }
 
   if (action === "confirm") {
     const [trip] = await db
@@ -82,6 +89,9 @@ export async function PATCH(
       .update(trips)
       .set({ bookedSlots: sql`greatest(${trips.bookedSlots} - 1, 0)` })
       .where(eq(trips.id, registration.tripId));
+
+    // The payment wasn't verified, so the booking never used the coupon: give it back.
+    if (registration.couponId) await releaseCoupon(registration.couponId);
 
     const [trip] = await db.select({ slug: trips.slug }).from(trips).where(eq(trips.id, registration.tripId)).limit(1);
     revalidatePath("/", "layout");

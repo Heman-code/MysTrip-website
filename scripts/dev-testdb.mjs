@@ -19,6 +19,9 @@ const child = spawn(process.execPath, [path.resolve("node_modules/next/dist/bin/
     NODE_OPTIONS: "--require ./scripts/dns-neon-preload.cjs",
     // Test copy only: the game is playable now, before the 20 Dec launch.
     LTS_STARTS_AT: new Date(Date.now() - 3600e3).toISOString(),
+    // Test copy only: the admin draw treats the contest as closed, so the real
+    // draw steps can be practised here. (The game itself ignores this.)
+    LTS_CLOSES_AT: new Date(Date.now() - 60e3).toISOString(),
   },
 });
 child.on("exit", (code) => process.exit(code ?? 0));

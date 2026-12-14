@@ -64,6 +64,10 @@ any of them and the engine changes with it.
 | C3 | Fake accounts to make solo squads. | Registration number and WhatsApp unique per account; only MUJ-verified names go into the live chits; winners show college ID. A fake alt can never win. |
 | C4 | Guessing squad codes. | 6 characters from a 32-character alphabet without 0/O/1/I (~1.07 billion codes) + join rate limit. |
 | C5 | WhatsApp numbers between squadmates. | Never shown. Nudge opens WhatsApp with a prepared message; the player picks the friend. |
+| C6 | Proving the draw was fair. | Random seed made at draw time and stored with the pool size; the pick is HMAC-SHA256(seed, label) over squads sorted by id, re-runnable by anyone with `npm run game:verify-draw`. Share claims lock once the draw starts. |
+| C7 | One coupon used for two bookings at once. | The coupon is claimed with one conditional UPDATE before the seat; a failed booking or a rejection gives it back. |
+| C8 | Free-trip coupon used on a different trip. | Prize coupons carry a `trip_id`; checkout, quote and apply all refuse it elsewhere. |
+| C9 | Finisher coupon issued twice (two tabs, two squads). | Unique (user, source) index; the insert is ON CONFLICT DO NOTHING and returns the existing coupon. |
 
 ## 5. Who can play **[your call]**
 

@@ -360,6 +360,27 @@ export class GameStore {
     return rows.length === 1;
   }
 
+  // ── Coupons ───────────────────────────────────────────────────────────────
+
+  /**
+   * The player's finisher coupon, issuing it if this is the first time we
+   * ask. One statement: the unique (user, source) index makes a second
+   * insert a no-op, so racing calls still produce exactly one coupon.
+   */
+  async finisherCoupon(userId: string, code: string, spec: { discountPercent: number; maxDiscountAmount: number }, source: string): Promise<{ code: string; used: boolean } | null> {
+    const rows = await this.sql.query<{ code: string; used: boolean }>(
+      `WITH ins AS (
+         INSERT INTO coupons (user_id, code, type, discount_percent, max_discount_amount, source)
+         VALUES ($1, $2, 'game_finisher', $3, $4, $5)
+         ON CONFLICT (user_id, source) WHERE source IS NOT NULL DO NOTHING
+         RETURNING code, is_used)
+       SELECT code, coalesce(is_used, false) AS used FROM ins
+       UNION ALL
+       SELECT code, coalesce(is_used, false) FROM coupons WHERE user_id = $1 AND source = $5
+       LIMIT 1`, [userId, code, spec.discountPercent, spec.maxDiscountAmount, source]);
+    return rows[0] ?? null;
+  }
+
   // ── Limits ────────────────────────────────────────────────────────────────
 
   /** How many squads the player is in that are still going, and how many they've created in total. */

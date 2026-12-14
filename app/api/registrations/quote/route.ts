@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { coupons } from "@/lib/db/schema";
 import { getDbTripBySlug } from "@/lib/db/trips";
 import { generateUpiQrDataUrl } from "@/lib/upi";
-import { computeDiscount } from "@/lib/coupons";
+import { computeDiscount, couponFitsTrip } from "@/lib/coupons";
 import { computeAmbassadorDiscount } from "@/lib/ambassadors";
 import { getActiveAmbassadorByCode } from "@/lib/referral";
 
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       .where(eq(coupons.code, couponCode.trim().toUpperCase()))
       .limit(1);
 
-    if (coupon && coupon.userId === session.user.id && !coupon.isUsed) {
+    if (coupon && coupon.userId === session.user.id && !coupon.isUsed && couponFitsTrip(coupon, trip.id)) {
       const result = computeDiscount(originalAmount, coupon.discountPercent, Number(coupon.maxDiscountAmount));
       discountAmount = result.discountAmount;
       appliedCoupon = { code: coupon.code, discountPercent: coupon.discountPercent };

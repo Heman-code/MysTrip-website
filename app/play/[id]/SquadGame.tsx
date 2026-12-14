@@ -60,7 +60,7 @@ export default function SquadGame({ id }: { id: string }) {
   } else if (squad.status === "forming") {
     body = <Lobby squad={squad} onChange={setSquad} />;
   } else if (squad.status === "revealed") {
-    body = <Reveal squadId={id} />;
+    body = <Reveal squadId={id} coupon={squad.myCoupon} />;
   } else if (squad.status === "council") {
     body = <Council squad={squad} onRevealed={refresh} />;
   } else if (ended || squad.status === "expired") {
