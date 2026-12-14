@@ -9,7 +9,13 @@ import { Check, Flame, Hourglass, MessageCircle, Skull } from "lucide-react";
 import { playApi, type SquadView, type TurnView } from "@/lib/game/client/api";
 import { Btn, C, Notice } from "../ui";
 
-export default function AfterRun({ squad, view, onSquad }: { squad: SquadView; view: TurnView; onSquad: (s: SquadView) => void }) {
+export default function AfterRun({ squad, view, onSquad, onFire }: {
+  squad: SquadView;
+  view: TurnView;
+  onSquad: (s: SquadView) => void;
+  /** Go on to the Council or the reveal. */
+  onFire: () => void;
+}) {
   const waitingFor = squad.members.filter((m) => !m.finished);
 
   // Keep the squad fresh while waiting for the others (paused when the tab is hidden).
@@ -50,10 +56,10 @@ export default function AfterRun({ squad, view, onSquad }: { squad: SquadView; v
         <div className="mt-10 p-5 rounded-2xl" style={{ background: "rgba(255,96,22,0.08)", border: "1px solid rgba(255,96,22,0.3)" }}>
           <Flame size={22} style={{ color: C.sunset }} />
           <h2 className="mt-3 text-2xl font-bold">{squad.status === "council" ? "The Campfire is lit" : "The Council has spoken"}</h2>
-          {/* PHASE 6: the Council vote and the reveal replace this panel. */}
           <p className="mt-2 text-sm" style={{ color: C.dim }}>
             {squad.status === "council" ? "Everyone has finished. Time to decide who you trust." : "Your squad's fate is ready."}
           </p>
+          <div className="mt-5"><Btn onClick={onFire}>{squad.status === "council" ? "Go to the Campfire" : "See your fate"}</Btn></div>
         </div>
       ) : (
         <>

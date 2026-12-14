@@ -4,9 +4,9 @@
 // instead of breaking it. Game writes are idempotent on the server, so a
 // retried request can never count twice.
 
-import type { AnswerView, SquadListItem, SquadView, TurnView } from "@/lib/game/service/service";
+import type { AnswerView, CouncilView, RevealResponse, SquadListItem, SquadView, TurnView } from "@/lib/game/service/service";
 
-export type { AnswerView, SquadListItem, SquadView, TurnView };
+export type { AnswerView, CouncilView, RevealResponse, SquadListItem, SquadView, TurnView };
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -78,4 +78,8 @@ export const playApi = {
   answer: (id: string, questionId: string, choice: "A" | "B" | "C" | "D" | "TIMEOUT") =>
     call<AnswerView>("POST", `/squads/${id}/turn`, { questionId, choice }),
   bite: (id: string, bite: "CONFESSED" | "HIDDEN") => call<AnswerView>("POST", `/squads/${id}/turn`, { bite }),
+  council: (id: string) => call<CouncilView>("GET", `/squads/${id}/council`),
+  vote: (id: string, vote: string) => call<{ revealed: boolean; council: CouncilView | null }>("POST", `/squads/${id}/council`, { vote }),
+  reveal: (id: string) => call<RevealResponse>("GET", `/squads/${id}/reveal`),
+  claimShare: (id: string, instagram: string) => call<{ ok: true }>("POST", `/squads/${id}/reveal`, { instagram }),
 };

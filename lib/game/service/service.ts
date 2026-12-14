@@ -162,6 +162,10 @@ export interface RevealResponse extends RevealView {
   /** Still in the prize draw from this squad (before the per-player cap and the MUJ check). */
   meInDraw: boolean;
   meMemberId: string;
+  /** Location name, for the squad card. */
+  location: string;
+  /** Your Instagram share claim, if any (an admin verifies it). */
+  myShare: { handle: string; verified: boolean } | null;
 }
 
 // ── Service ────────────────────────────────────────────────────────────────
@@ -663,7 +667,14 @@ export class GameService {
     if (squad.status !== "revealed" || !squad.result) throw new GameError("not_now", "The Council hasn't spoken yet.");
     const members = await this.store.getMembers(squadId);
     const view = buildReveal(squad.result, members.map((m) => ({ memberId: m.id, name: m.displayName, run: m.state })));
-    return { ...view, squadName: squad.name, meInDraw: squad.result.stays.includes(me.id), meMemberId: me.id };
+    return {
+      ...view,
+      squadName: squad.name,
+      meInDraw: squad.result.stays.includes(me.id),
+      meMemberId: me.id,
+      location: getLocation(squad.locationId)?.name ?? "",
+      myShare: me.shareHandle ? { handle: me.shareHandle, verified: me.shareVerifiedAt != null } : null,
+    };
   }
 
   async claimShare(squadId: string, userId: string, handle: unknown): Promise<void> {

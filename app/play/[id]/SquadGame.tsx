@@ -10,6 +10,8 @@ import { GameScreen, Hearts, Notice, Spinner } from "../ui";
 import Lobby from "./Lobby";
 import Game from "./Game";
 import AfterRun from "./AfterRun";
+import Council from "./Council";
+import Reveal from "./Reveal";
 
 export default function SquadGame({ id }: { id: string }) {
   const [squad, setSquad] = useState<SquadView | null>(null);
@@ -35,8 +37,16 @@ export default function SquadGame({ id }: { id: string }) {
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); };
   }, [forming, id]);
 
+  const refresh = useCallback(() => { playApi.squad(id).then(setSquad, () => {}); }, [id]);
+
   const onEnd = useCallback((v: TurnView) => {
     setEnded(v);
+    // Show yourself as finished at once; the refresh below brings the rest.
+    setSquad((s) => s && {
+      ...s,
+      me: { ...s.me, finished: true },
+      members: s.members.map((m) => (m.isMe ? { ...m, started: true, finished: true } : m)),
+    });
     // The run is over: refresh the squad for the finished ticks (and Council status).
     playApi.squad(id).then(setSquad, () => {});
   }, [id]);
@@ -49,8 +59,12 @@ export default function SquadGame({ id }: { id: string }) {
     body = <div className="flex-1 flex items-center justify-center"><Spinner /></div>;
   } else if (squad.status === "forming") {
     body = <Lobby squad={squad} onChange={setSquad} />;
+  } else if (squad.status === "revealed") {
+    body = <Reveal squadId={id} />;
+  } else if (squad.status === "council") {
+    body = <Council squad={squad} onRevealed={refresh} />;
   } else if (ended || squad.status === "expired") {
-    body = <AfterRun squad={squad} view={ended ?? { kind: "EXPIRED" }} onSquad={setSquad} />;
+    body = <AfterRun squad={squad} view={ended ?? { kind: "EXPIRED" }} onSquad={setSquad} onFire={refresh} />;
   } else if (squad.me.finished) {
     // Arrived on a finished run: fetch our end screen (or the Council / reveal state).
     body = <EndLoader id={id} onEnd={onEnd} />;
