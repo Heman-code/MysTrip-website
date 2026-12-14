@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import GoogleButton from "@/components/auth/GoogleButton";
 
 const TRIBE_ROLES = [
   { id: "explorer", label: "The Explorer", emoji: "🗺️", desc: "First time here. Ready to find your people." },
@@ -210,6 +211,8 @@ export default function SignupPage() {
                   The tribe is waiting. Let&apos;s get you in.
                 </p>
               </div>
+
+              <GoogleButton callbackUrl="/dashboard" label="Sign up with Google" />
 
               <div>
                 <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2">Full Name</label>

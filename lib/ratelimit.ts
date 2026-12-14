@@ -13,3 +13,11 @@ export const authRatelimit = new Ratelimit({
   prefix: "rl:auth",
   analytics: true,
 });
+
+// Last Trip Standing profile saves: 10 per 10 minutes per account. Stops
+// anyone using the form to probe which registration / WhatsApp numbers exist.
+export const gameProfileRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, "10 m"),
+  prefix: "rl:game-profile",
+});

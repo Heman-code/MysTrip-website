@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { authRatelimit } from "@/lib/ratelimit";
 import { issueWelcomeCoupon } from "@/lib/coupons";
 import { generateUniqueUsername } from "@/lib/username";
+import { isActivatedAccount } from "@/lib/auth/google-account";
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
@@ -40,7 +41,9 @@ export async function POST(req: NextRequest) {
     // someone actually signed up here before — that's the only case worth
     // blocking. Otherwise, turn the legacy row into their real account
     // in place (same id), so their existing registrations stay attached.
-    if (existing?.passwordHash) {
+    // A Google-only account has no password but is a real account (it has its
+    // welcome coupon): email signup must not be able to claim it.
+    if (existing && (await isActivatedAccount(existing.id, existing.passwordHash))) {
       return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
     }
 

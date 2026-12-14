@@ -11,7 +11,7 @@ const withAuth = auth(async (req) => {
   const isLoggedIn = !!req.auth;
   const { pathname, searchParams } = req.nextUrl;
 
-  const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register");
+  const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register") || pathname.startsWith("/play/profile");
 
   if (needsLogin && !isLoggedIn) {
     const loginUrl = new URL("/auth/login", req.url);
@@ -60,5 +60,5 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/plan/:path*", "/trips/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/admin/:path*", "/plan/:path*", "/trips/:path*", "/play/:path*"],
 };

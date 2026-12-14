@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+import GoogleButton from "@/components/auth/GoogleButton";
 
 function LoginForm() {
   const router = useRouter();
@@ -16,7 +17,11 @@ function LoginForm() {
   const [showPass, setShowPass] = useState(false);
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  // Google sends people back here with ?error=... when sign-in is refused.
+  const [error, setError] = useState(() =>
+    searchParams.get("error") === "AccessDenied"
+      ? "That Google account's email isn't verified. Verify it with Google or use email login."
+      : searchParams.get("error") ? "Sign-in didn't work. Please try again." : "");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,6 +100,8 @@ function LoginForm() {
               Your next adventure is one login away.
             </p>
           </div>
+
+          <GoogleButton callbackUrl={callbackUrl} />
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>

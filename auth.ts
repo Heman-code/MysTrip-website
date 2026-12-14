@@ -1,10 +1,16 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { authRatelimit } from "@/lib/ratelimit";
+import { isUsableGoogleProfile, signInWithGoogle, type GoogleProfile } from "@/lib/auth/google-account";
+
+// Google sign-in switches on only when its keys are configured, so a missing
+// secret can never break email login.
+export const googleEnabled = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -45,11 +51,26 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         };
       },
     }),
+    ...(googleEnabled ? [Google] : []),
   ],
   session: { strategy: "jwt" },
   callbacks: {
-    jwt({ token, user, trigger, session }) {
-      if (user) {
+    signIn({ account, profile }) {
+      // Only Google accounts whose email Google has verified.
+      if (account?.provider === "google") return isUsableGoogleProfile(profile as GoogleProfile);
+      return true;
+    },
+    async jwt({ token, user, account, profile, trigger, session }) {
+      if (account?.provider === "google" && isUsableGoogleProfile(profile as GoogleProfile)) {
+        // Map the Google identity onto the MysTrip account with the same email.
+        const u = await signInWithGoogle(profile as GoogleProfile & { email: string });
+        token.id = u.id;
+        token.name = u.name;
+        token.email = u.email;
+        token.picture = u.image;
+        token.college = u.college;
+        token.role = u.role;
+      } else if (user) {
         token.id = user.id;
         token.college = (user as { college?: string }).college ?? "";
         token.role = (user as { role?: string }).role ?? "user";

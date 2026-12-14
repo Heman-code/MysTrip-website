@@ -13,6 +13,8 @@ const sections = [
     body: [
       "When you create an account: your name, college email, phone number, and college (optional).",
       "When you register for a trip: your WhatsApp number, a guardian's contact number, your college registration number, a screenshot of your UPI payment, and a referral or coupon code if you have one.",
+      "If you sign in with Google: your name, email address and profile photo from your Google account. We don't get your Google password or anything else in your Google account. If you already have a MysTrip account with the same email, Google signs you into that account.",
+      "If you play Last Trip Standing (our New Year contest): your WhatsApp number, and, if you're an MUJ student, your year, branch and college registration number. Your answers and squad results are stored so the game works and the prize draw can be checked.",
       "Automatically: basic technical data like IP address and browser type, used only for security (e.g. rate-limiting login attempts) and not for tracking or advertising.",
     ],
   },
@@ -22,6 +24,7 @@ const sections = [
       "To create and secure your account, and to confirm your seat on a trip.",
       "Your guardian's number is collected specifically for emergency contact purposes during treks and multi-day trips — we don't use it for anything else.",
       "Your WhatsApp number is used to add you to the trip group and send logistics updates (departure times, meeting points, changes).",
+      "Last Trip Standing: your squad sees your name and how you played. They never see your WhatsApp number or registration number. Your WhatsApp number is used only to contact you if you win. Your registration number is used only to check that a prize winner is an MUJ student (winners show their college ID), and to make sure each student has one account. If you claim the Instagram share bonus, a MysTrip admin checks the handle you give us.",
       "Payment screenshots are used only to manually verify that a UPI transfer was completed, by a MysTrip admin, before confirming your seat.",
     ],
   },
@@ -79,7 +82,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-3 text-sm sm:text-base text-white/50 max-w-lg">
-            Last updated July 2026. Plain-language version — if anything&apos;s unclear, just ask.
+            Last updated December 2026. Plain-language version — if anything&apos;s unclear, just ask.
           </p>
         </div>
       </section>
