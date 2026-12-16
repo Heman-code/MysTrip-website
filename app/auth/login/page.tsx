@@ -198,7 +198,7 @@ function LoginForm() {
               <p className="text-xs text-white/40 mt-0.5">Join 1600+ tribe members across India.</p>
             </div>
             <Link
-              href="/auth/signup"
+              href={callbackUrl === "/dashboard" ? "/auth/signup" : `/auth/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`}
               className="text-sm font-bold px-5 py-2.5 rounded-full text-white flex-shrink-0 transition-all hover:scale-105 active:scale-95"
               style={{ background: "#FF6016" }}
             >

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { X, ArrowRight } from "lucide-react";
+import { X, ArrowRight, Timer, Users } from "lucide-react";
+import { useContestLive } from "@/components/contest/useContestLive";
 import type { TripCardData } from "@/lib/db/trips";
 import { trackEvent } from "@/lib/analytics";
 
@@ -19,6 +20,7 @@ function daysAway(startDate: string) {
 export default function UpcomingTripsPopup({ trips }: { trips: TripCardData[] }) {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const contest = useContestLive();
 
   useEffect(() => {
     if (trips.length === 0) return;
@@ -64,7 +66,38 @@ export default function UpcomingTripsPopup({ trips }: { trips: TripCardData[] })
           <X size={16} className="text-white" />
         </button>
 
-        <div className="px-6 pt-6 pb-4" style={{ background: "#0B1210" }}>
+        {contest ? (
+          // While the New Year contest is open it leads: the prize is the trip below.
+          <div className="relative px-6 pt-7 pb-6 overflow-hidden" style={{ background: "#03070A" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- small static SVG */}
+            <img src="/play/art/udaipur.svg" alt="" className="absolute inset-x-0 bottom-0 w-full h-[70%] object-cover object-bottom opacity-90" />
+            <div className="absolute right-7 top-6 w-8 h-8 rounded-full" style={{ background: "radial-gradient(circle at 38% 38%, #ECE9DD, #B4AF9F)", boxShadow: "0 0 30px 6px rgba(236,233,221,.12)" }} />
+            <div className="relative">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest"
+                style={{ background: "rgba(255,96,22,0.15)", color: "#FF6016", border: "1px solid rgba(255,96,22,0.3)" }}>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#FF6016" }} /> New Year contest
+              </span>
+              <h2 className="text-2xl font-bold text-white mt-3 leading-tight" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                Win this Udaipur trip<br />for free.
+              </h2>
+              <p className="text-xs mt-2 flex items-center gap-3" style={{ color: "rgba(255,255,255,0.7)" }}>
+                <span className="inline-flex items-center gap-1"><Timer size={13} style={{ color: "#FF6016" }} /> 10 minutes</span>
+                <span className="inline-flex items-center gap-1"><Users size={13} style={{ color: "#FF6016" }} /> Bring your squad</span>
+              </p>
+              <p className="text-xs italic mt-1.5" style={{ color: "rgba(255,255,255,0.5)" }}>Not everyone makes it to 2027.</p>
+              <Link href="/play"
+                onClick={() => { trackEvent("contest_cta_click", { place: "popup", cta: "play" }); setVisible(false); }}
+                className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-bold text-white"
+                style={{ background: "#FF6016", boxShadow: "0 8px 30px rgba(255,96,22,0.35)" }}>
+                Play now, it&apos;s free <ArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        ) : null}
+        <div className={`px-6 pb-4 ${contest ? "pt-4" : "pt-6"}`} style={{ background: contest ? "#fff" : "#0B1210" }}>
+          {contest ? (
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: "#94a3b8" }}>Or book your spot now</p>
+          ) : (<>
           <span
             className="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest"
             style={{ background: "rgba(255,96,22,0.15)", color: "#FF6016", border: "1px solid rgba(255,96,22,0.25)" }}
@@ -80,9 +113,10 @@ export default function UpcomingTripsPopup({ trips }: { trips: TripCardData[] })
           <p className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.55)" }}>
             Here&apos;s what&apos;s coming up next for the tribe.
           </p>
+          </>)}
         </div>
 
-        <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+        <div className={`px-4 pb-4 space-y-3 overflow-y-auto ${contest ? "max-h-[32vh]" : "pt-4 max-h-[60vh]"}`}>
           {trips.map((trip, index) => {
             const seatsLeft = Math.max(0, trip.maxSlots - trip.bookedSlots);
             const days = daysAway(trip.startDate);

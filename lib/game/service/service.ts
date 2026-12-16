@@ -188,10 +188,6 @@ export class GameService {
     if (t >= this.config.closesAt) throw new GameError("closed", "The game closed at 11:59 PM on 31 December.");
   }
 
-  private assertProfile(p: Player) {
-    if (!p.profileComplete) throw new GameError("profile_required", "Complete your player profile first.");
-  }
-
   /**
    * Squad + your membership in one query, after applying any deadline that
    * is due (rarely: then it reloads). Not a member → not_found.
@@ -222,9 +218,10 @@ export class GameService {
 
   // ── Lobby ──────────────────────────────────────────────────────────────
 
+  // Making or joining a squad needs only a sign-in: details are asked for
+  // just before Chapter 1 (startTurn), once the player is hooked.
   async createSquad(p: Player): Promise<SquadView> {
     this.assertOpen();
-    this.assertProfile(p);
     const counts = await this.store.squadCounts(p.userId);
     if (counts.active >= this.config.maxActiveSquads) {
       throw new GameError("too_many_squads", `You're already in ${counts.active} squads. Finish one first.`);
@@ -238,7 +235,6 @@ export class GameService {
 
   async joinSquad(p: Player, rawCode: string): Promise<SquadView> {
     this.assertOpen();
-    this.assertProfile(p);
     const code = normaliseCode(String(rawCode ?? ""));
     if (!code) throw new GameError("bad_request", "That doesn't look like a squad code.");
     const counts = await this.store.squadCounts(p.userId);
@@ -384,9 +380,12 @@ export class GameService {
    * Start `chapter` after its intro has played: issues (and stores) its
    * question or the Bite. Idempotent: an already-issued scene comes back
    * as it is. A stale chapter number gets the current chapter's INTRO.
+   * Playing needs a complete contest profile (name and WhatsApp).
    */
-  async startTurn(squadId: string, userId: string, chapter: unknown, attempt = 0): Promise<TurnView> {
+  async startTurn(squadId: string, userId: string, chapter: unknown, opts: { profileComplete?: boolean; attempt?: number } = {}): Promise<TurnView> {
+    const { profileComplete = true, attempt = 0 } = opts;
     if (!Number.isInteger(chapter)) throw new GameError("bad_request", "Which chapter?");
+    if (!profileComplete) throw new GameError("profile_required", "Add your details to start playing.");
     const ctx = await this.load(squadId, userId, true);
     return this.turnFrom(ctx.squad, ctx.me, ctx.seen, ctx.me.state.chapter === chapter, attempt);
   }
@@ -464,7 +463,7 @@ export class GameService {
 
   private retryTurn(squadId: string, userId: string, chapter: number, attempt: number): Promise<TurnView> {
     if (attempt >= 2) throw new GameError("conflict", "Something changed at the same moment. Try again.");
-    return this.startTurn(squadId, userId, chapter, attempt + 1);
+    return this.startTurn(squadId, userId, chapter, { attempt: attempt + 1 });
   }
 
   private introView(run: RunState, location: LocationRow): TurnView {

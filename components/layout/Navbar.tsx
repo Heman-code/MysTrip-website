@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
+import { useContestLive } from "@/components/contest/useContestLive";
 import { Menu, X, ChevronDown, LogOut, LayoutDashboard, ShieldCheck } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { isAdminRole } from "@/lib/admin-auth";
@@ -18,6 +19,7 @@ const links = [
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const contest = useContestLive();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -71,6 +73,11 @@ export default function Navbar() {
 
           {/* Desktop links */}
           <div className="hidden md:flex items-center gap-1">
+            {contest && (
+              <Link href="/contest" className="px-4 py-2 text-sm font-semibold text-white rounded-full hover:bg-white/8 transition-all duration-200 inline-flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#FF6016" }} />Play &amp; Win
+              </Link>
+            )}
             {links.map((l) => (
               <Link
                 key={l.href}
@@ -156,6 +163,14 @@ export default function Navbar() {
             )}
           </div>
 
+          {/* Mobile: the contest stays one tap away, outside the menu. */}
+          {contest && (
+            <Link href="/play" className="md:hidden ml-auto mr-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white"
+              style={{ background: "rgba(255,96,22,0.16)", border: "1px solid rgba(255,96,22,0.45)" }}>
+              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#FF6016" }} />Play &amp; Win
+            </Link>
+          )}
+
           {/* Mobile toggle */}
           <button
             className="md:hidden p-2 rounded-full text-white hover:bg-white/10 transition-colors"
@@ -177,6 +192,14 @@ export default function Navbar() {
           style={{ background: "rgba(10,10,10,0.90)", backdropFilter: "blur(20px)", borderColor: "rgba(255,255,255,0.08)" }}
         >
           <div className="flex flex-col gap-1">
+            {contest && (
+              <Link href="/contest" onClick={() => setOpen(false)}
+                className="px-4 py-3 text-sm font-semibold text-white rounded-xl flex items-center gap-2"
+                style={{ background: "rgba(255,96,22,0.12)", border: "1px solid rgba(255,96,22,0.3)" }}>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#FF6016" }} />
+                Play &amp; Win a free Udaipur trip
+              </Link>
+            )}
             {links.map((l) => (
               <Link
                 key={l.href}

@@ -11,7 +11,8 @@ const withAuth = auth(async (req) => {
   const isLoggedIn = !!req.auth;
   const { pathname, searchParams } = req.nextUrl;
 
-  const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register") || pathname.startsWith("/play/");
+  const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register") || (pathname.startsWith("/play/") && !pathname.startsWith("/play/art/"));
+  // /play/art/* is the game's scenery, also used on public pages: never behind sign-in.
 
   if (needsLogin && !isLoggedIn) {
     const loginUrl = new URL("/auth/login", req.url);

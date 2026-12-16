@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Users } from "lucide-react";
 import { playApi, ApiError, type SquadListItem } from "@/lib/game/client/api";
-import { GameScreen, Btn, C, Notice, Spinner } from "./ui";
+import { GameScreen, Btn, C, Notice, SceneArt, Spinner } from "./ui";
 
 const STATUS: Record<SquadListItem["status"], string> = {
   forming: "Waiting for the squad",
@@ -58,9 +58,15 @@ export default function PlayHub({ join }: { join: string | null }) {
 
   return (
     <GameScreen>
+      <SceneArt art="udaipur" />
       <div className="pt-4 pb-6">
-        <h1 className="text-4xl font-bold leading-none">Last Trip<br />Standing</h1>
-        <p className="mt-3 text-sm" style={{ color: C.dim }}>Make a squad of 2–4, or join a friend&apos;s with their code.</p>
+        <p className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: C.sunset }}>Last Trip Standing</p>
+        <h1 className="text-4xl font-bold leading-[1.05] lts-rise">{join ? "Your squad is waiting." : "Get your squad together."}</h1>
+        <p className="mt-3 text-sm leading-relaxed" style={{ color: C.dim }}>
+          {join
+            ? "Join with the code below. The night starts when your squad's creator says go."
+            : "Make a squad and send the code to 1–3 friends. Finish the night together to get into the Udaipur trip draw."}
+        </p>
       </div>
 
       {error && (
@@ -72,6 +78,13 @@ export default function PlayHub({ join }: { join: string | null }) {
         </div>
       )}
 
+      {!join && <>
+        <Btn onClick={create} disabled={busy != null}>{busy === "create" ? "Creating…" : "Create a squad"}</Btn>
+        <div className="my-5 flex items-center gap-3 text-xs" style={{ color: C.faint }}>
+          <span className="h-px flex-1" style={{ background: C.line }} /> got a code from a friend? <span className="h-px flex-1" style={{ background: C.line }} />
+        </div>
+      </>}
+
       <form onSubmit={joinSquad} className="p-4 rounded-2xl space-y-3" style={{ background: C.panel, border: `1px solid ${join ? "rgba(255,96,22,0.4)" : C.line}` }}>
         <label htmlFor="code" className="block text-xs font-semibold uppercase tracking-widest" style={{ color: C.dim }}>
           {join ? "You were invited to" : "Join with a code"}
@@ -80,13 +93,15 @@ export default function PlayHub({ join }: { join: string | null }) {
           inputMode="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC123"
           className="w-full px-4 py-3.5 rounded-xl text-2xl tracking-[0.35em] font-semibold text-center outline-none bg-black/30 placeholder:text-white/15"
           style={{ border: `1.5px solid ${C.line}` }} />
-        <Btn type="submit" disabled={busy != null}>{busy === "join" ? "Joining…" : "Join squad"}</Btn>
+        <Btn type="submit" variant={join ? "primary" : "ghost"} disabled={busy != null}>{busy === "join" ? "Joining…" : "Join squad"}</Btn>
       </form>
 
-      <div className="my-5 flex items-center gap-3 text-xs" style={{ color: C.faint }}>
-        <span className="h-px flex-1" style={{ background: C.line }} /> or <span className="h-px flex-1" style={{ background: C.line }} />
-      </div>
-      <Btn variant="ghost" onClick={create} disabled={busy != null}>{busy === "create" ? "Creating…" : "Create a new squad"}</Btn>
+      {join && <>
+        <div className="my-5 flex items-center gap-3 text-xs" style={{ color: C.faint }}>
+          <span className="h-px flex-1" style={{ background: C.line }} /> or <span className="h-px flex-1" style={{ background: C.line }} />
+        </div>
+        <Btn variant="ghost" onClick={create} disabled={busy != null}>{busy === "create" ? "Creating…" : "Create your own squad"}</Btn>
+      </>}
 
       <h2 className="mt-10 mb-3 text-xs font-semibold uppercase tracking-widest" style={{ color: C.dim }}>Your squads</h2>
       {squads == null ? (

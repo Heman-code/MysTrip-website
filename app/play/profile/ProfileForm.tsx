@@ -31,7 +31,11 @@ function Field({ label, error, hint, children }: { label: string; error?: string
   );
 }
 
-export default function ProfileForm() {
+/**
+ * The contest details. As a page (/play/profile, editing later) or embedded in
+ * the game just before Chapter 1, where it's asked for the first time.
+ */
+export default function ProfileForm({ embedded = false, onSaved }: { embedded?: boolean; onSaved?: () => void }) {
   const router = useRouter();
   const [form, setForm] = useState<Form>({ fullName: "", whatsapp: "", isMuj: null, college: "", studyYear: "", branch: "", registrationNo: "" });
   const [verified, setVerified] = useState(false);
@@ -88,6 +92,7 @@ export default function ProfileForm() {
         });
         return;
       }
+      if (onSaved) { onSaved(); return; }
       // Back to the game (keeping a squad code they came in with). Only /play paths, never an outside URL.
       const next = new URLSearchParams(window.location.search).get("next") ?? "";
       router.push(/^\/play(\/[A-Za-z0-9-]*)?(\?join=[A-Za-z0-9]{1,8})?$/.test(next) ? next : "/play");
@@ -105,12 +110,13 @@ export default function ProfileForm() {
   });
 
   return (
-    <main className="min-h-screen flex justify-center px-6 py-20" style={{ background: "#0B1210" }}>
-      <div className="max-w-md w-full">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] mb-3" style={{ color: "#FF6016" }}>Last Trip Standing</p>
-        <h1 className="text-3xl font-bold text-white mb-2" style={{ fontFamily: "'Clash Display', sans-serif" }}>Before the trip begins.</h1>
-        <p className="text-white/45 text-sm mb-8">
-          Tell us who you are. Your WhatsApp number is only used to reach you if you win, and other players never see it.
+    <Wrap embedded={embedded}>
+        <p className="text-xs font-bold uppercase tracking-[0.2em] mb-3" style={{ color: "#FF6016" }}>{embedded ? "One last thing" : "Last Trip Standing"}</p>
+        <h1 className="text-3xl font-bold text-white mb-2" style={{ fontFamily: "'Clash Display', sans-serif" }}>{embedded ? "Before 2:13 AM." : "Before the trip begins."}</h1>
+        <p className="text-white/55 text-sm mb-8">
+          {embedded
+            ? "So we know who survived, and where to send the Udaipur trip if your squad wins. 30 seconds. Your squad only sees your name."
+            : "Tell us who you are. Your WhatsApp number is only used to reach you if you win, and other players never see it."}
         </p>
 
         {loading ? (
@@ -173,14 +179,22 @@ export default function ProfileForm() {
             <button type="submit" disabled={saving}
               className="w-full py-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 disabled:opacity-70 active:scale-95 transition-all"
               style={{ background: "#FF6016" }}>
-              {saving ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>Save and continue <ArrowRight size={16} /></>}
+              {saving ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <>{embedded ? "Start Chapter 1" : "Save and continue"} <ArrowRight size={16} /></>}
             </button>
             <p className="text-xs text-white/30 text-center">
               See what we collect and why in our <Link href="/privacy" className="underline">privacy policy</Link>.
             </p>
           </form>
         )}
-      </div>
+    </Wrap>
+  );
+}
+
+function Wrap({ embedded, children }: { embedded: boolean; children: ReactNode }) {
+  if (embedded) return <div className="py-6 lts-rise">{children}</div>;
+  return (
+    <main className="min-h-screen flex justify-center px-6 py-20" style={{ background: "#0B1210" }}>
+      <div className="max-w-md w-full">{children}</div>
     </main>
   );
 }

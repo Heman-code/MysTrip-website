@@ -11,6 +11,7 @@ import { buzz, play } from "@/lib/game/client/sound";
 import { Btn, C, Notice, PhoneNotice, Spinner, Story, StoryText, chooseSound, useSceneMood, useSoundPref } from "../ui";
 import { UNKNOWN_NUMBER_MESSAGE } from "@/lib/game/content/story";
 import type { Phase } from "../scene/Scene";
+import ProfileForm from "../profile/ProfileForm";
 
 type Q = Extract<TurnView, { kind: "QUESTION" }>;
 type Intro = Extract<TurnView, { kind: "INTRO" }>;
@@ -43,6 +44,21 @@ export default function Game({ squadId, onHearts, onEnd }: {
   const [stage, setStage] = useState<Stage>({ s: "loading" });
   const [error, setError] = useState("");
   const [chapter, setChapter] = useState(1);
+  // Details are asked for here, the first time they're needed: just before Chapter 1.
+  const [needDetails, setNeedDetails] = useState<number | null>(null);
+  // Checked as the night begins (before Chapter 1's title), so the form comes
+  // right after the opening, not in the middle of the chapter.
+  const [details, setDetails] = useState<"unknown" | "ok" | "missing">("unknown");
+  const atChapterOne = stage.s === "title" && stage.intro.chapter === 1;
+  useEffect(() => {
+    if (!atChapterOne || details !== "unknown") return;
+    let live = true;
+    fetch("/api/play/profile", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => live && setDetails(p && (!p.fullName || !p.whatsapp) ? "missing" : "ok"))
+      .catch(() => live && setDetails("ok")); // the server still checks when the chapter starts
+    return () => { live = false; };
+  }, [atChapterOne, details]);
 
   const show = useCallback((v: TurnView) => {
     setError("");
@@ -86,7 +102,10 @@ export default function Game({ squadId, onHearts, onEnd }: {
 
   const start = useCallback(async (chapter: number) => {
     setStage({ s: "loading" });
-    try { show(await playApi.start(squadId, chapter)); } catch (e) { fail(e); }
+    try { show(await playApi.start(squadId, chapter)); } catch (e) {
+      if (e instanceof ApiError && e.code === "profile_required") { setNeedDetails(chapter); return; }
+      fail(e);
+    }
   }, [fail, show, squadId]);
 
   const answer = useCallback(async (q: Q, choice: "A" | "B" | "C" | "D" | "TIMEOUT") => {
@@ -115,6 +134,16 @@ export default function Game({ squadId, onHearts, onEnd }: {
   const fatal = stage.s === "result" && (stage.r.outcome === "FATAL" || stage.r.died);
   const phase: Phase = stage.s === "opening" ? "night" : stage.s === "bite" ? 6 : stage.s === "sms" ? 5 : (chapter as Phase);
   useSceneMood({ phase, focus: stage.s === "question" || stage.s === "bite", black: fatal });
+
+  if (atChapterOne && details !== "ok") {
+    return details === "missing"
+      ? <ProfileForm embedded onSaved={() => setDetails("ok")} />
+      : <div className="flex-1 flex items-center justify-center"><Spinner /></div>;
+  }
+
+  if (needDetails != null) {
+    return <ProfileForm embedded onSaved={() => { const c = needDetails; setNeedDetails(null); void start(c); }} />;
+  }
 
   if (error) {
     return (

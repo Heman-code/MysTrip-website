@@ -16,8 +16,8 @@ export async function GET(req: NextRequest, { params }: P) {
  */
 export async function POST(req: NextRequest, { params }: P) {
   const { id } = await params;
-  return gameRoute("play", ({ svc, userId, body }) =>
-    "start" in body ? svc.startTurn(id, userId, body.start)
+  return gameRoute("play", async ({ svc, userId, body, player }) =>
+    "start" in body ? svc.startTurn(id, userId, body.start, { profileComplete: (await player()).profileComplete })
     : "bite" in body ? svc.chooseBite(id, userId, body.bite)
     : svc.answer(id, userId, body.questionId, body.choice))(req);
 }

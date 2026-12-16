@@ -1,4 +1,5 @@
 import HeroSection from "@/components/home/HeroSection";
+import ContestSection from "@/components/contest/ContestSection";
 import UpcomingTrips from "@/components/home/UpcomingTrips";
 import TribeGallery from "@/components/home/TribeGallery";
 import WhyMysTrip from "@/components/home/WhyMysTrip";
@@ -19,6 +20,7 @@ export default async function HomePage() {
   return (
     <>
       <HeroSection />
+      <ContestSection place="home" />
       <UpcomingTrips featuredTrips={allTrips.slice(0, 3)} totalTripsCount={allTrips.length} />
       <ComingSoon />
       <TribeGallery />

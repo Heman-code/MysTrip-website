@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import ContestChip from "@/components/contest/ContestChip";
 
 const cyclingWords = ["Strangers.", "Friends.", "A Tribe.", "Your People."];
 
@@ -81,6 +82,9 @@ export default function HeroSection() {
       {/* Content */}
       <div className="relative flex-1 flex flex-col justify-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-10 sm:pb-20">
         <div className="max-w-2xl">
+
+          {/* The New Year contest: first thing anyone sees. */}
+          <div className="mb-4 hero-fade-in"><ContestChip place="hero" /></div>
 
           {/* Awards */}
           <div className="flex flex-row flex-wrap gap-2 mb-5 hero-fade-in" style={{ animationDelay: "0.05s" }}>

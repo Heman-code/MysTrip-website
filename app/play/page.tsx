@@ -8,17 +8,18 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Last Trip Standing · MysTrip",
-  description: "A 10-minute zombie survival game for 2–4 friends. Seven chapters, three hearts, one of you might be bitten. 14–31 December.",
+  description: "Win a free Udaipur trip. A 10-minute zombie survival game for you and your squad. Not everyone makes it to 2027. Free, 14–31 December.",
   openGraph: {
-    title: "Last Trip Standing",
-    description: "Seven chapters. Three hearts. One of you might not be who you think. Make it to 2027.",
+    title: "Last Trip Standing · Win a free Udaipur trip",
+    description: "10 minutes. Bring your squad. Not everyone makes it to 2027.",
     url: "https://mystrip.in/play",
   },
 };
 
-// Before a squad exists there's no location yet, so the teaser uses neutral words.
-const TEASER_VARS: Record<string, string> = { location: "the mountains", stay: "homestay" };
-const teaser = OPENING.screens.map((s) => s.replace(/\{(\w+)\}/g, (_, k: string) => TEASER_VARS[k] ?? ""));
+// The no-sign-up teaser is set in Udaipur, the prize (a squad's real location is drawn later).
+// Just the first two opening screens: the night, then the 2:13 AM text.
+const TEASER_VARS: Record<string, string> = { location: "Udaipur", stay: "rooftop guesthouse" };
+const teaser = OPENING.screens.slice(0, 2).map((s) => s.replace(/\{(\w+)\}/g, (_, k: string) => TEASER_VARS[k] ?? ""));
 
 const JOIN_RE = /^[A-Za-z0-9]{6}$/;
 

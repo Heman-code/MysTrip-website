@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
 import Image from "next/image";
@@ -16,8 +16,18 @@ const TRIBE_ROLES = [
 
 const steps = ["You", "Your Vibe", "Almost In"];
 
+/** Where to go after signing up: a path on this site (e.g. back to the game), never an outside URL. */
+function safeBack(v: string | null): string | null {
+  return v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\") ? v : null;
+}
+
 export default function SignupPage() {
   const [step, setStep] = useState(0);
+  // Read from the URL after hydration (the page itself is static).
+  const search = useSyncExternalStore(() => () => {}, () => window.location.search, () => "");
+  const back = safeBack(new URLSearchParams(search).get("callbackUrl"));
+  // Coming from the game: skip the "vibe" step, they're here to play.
+  const fromGame = !!back?.startsWith("/play");
   const [showPass, setShowPass] = useState(false);
   const [form, setForm] = useState({
     name: "",
@@ -38,7 +48,7 @@ export default function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (step < 2) { setStep(step + 1); return; }
+    if (step < 2) { setStep(step === 0 && fromGame ? 2 : step + 1); return; }
     if (!agreedToTerms) { setError("Please agree to the Terms and Privacy Policy to continue."); return; }
 
     setLoading(true);
@@ -126,11 +136,11 @@ export default function SignupPage() {
           )}
 
           <Link
-            href="/dashboard"
+            href={back ?? "/dashboard"}
             className="inline-flex items-center gap-2 px-8 py-4 rounded-full font-bold text-white transition-all hover:scale-105"
             style={{ background: "#FF6016" }}
           >
-            Enter your Dashboard <ArrowRight size={16} />
+            {fromGame ? "Back to the game" : back ? "Continue" : "Enter your Dashboard"} <ArrowRight size={16} />
           </Link>
         </div>
       </div>
@@ -212,7 +222,7 @@ export default function SignupPage() {
                 </p>
               </div>
 
-              <GoogleButton callbackUrl="/dashboard" label="Sign up with Google" />
+              <GoogleButton callbackUrl={back ?? "/dashboard"} label="Sign up with Google" />
 
               <div>
                 <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-2">Full Name</label>
@@ -444,7 +454,7 @@ export default function SignupPage() {
               </label>
 
               <div className="flex gap-3">
-                <button type="button" onClick={() => setStep(1)} className="flex-1 py-4 rounded-xl font-semibold text-white/60 hover:text-white transition-colors" style={{ background: "rgba(255,255,255,0.05)", border: "1.5px solid rgba(255,255,255,0.08)" }}>
+                <button type="button" onClick={() => setStep(fromGame ? 0 : 1)} className="flex-1 py-4 rounded-xl font-semibold text-white/60 hover:text-white transition-colors" style={{ background: "rgba(255,255,255,0.05)", border: "1.5px solid rgba(255,255,255,0.08)" }}>
                   ← Back
                 </button>
                 <button

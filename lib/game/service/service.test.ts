@@ -88,7 +88,9 @@ describe("lobby", () => {
   });
 
   test("profile, contest window, squad limits", async () => {
-    assert.equal(await code(svc.createSquad({ ...players[0], profileComplete: false })), "profile_required");
+    // No details needed to make or join a squad; they're asked for before Chapter 1.
+    const open = await svc.createSquad({ ...players[0], profileComplete: false });
+    await svc.disbandSquad(open.id, users[0]);
     const now = clock;
     clock = CONFIG.startsAt - 1;
     assert.equal(await code(svc.createSquad(players[0])), "not_open");
@@ -129,6 +131,7 @@ describe("playing", () => {
     const stale = await svc.startTurn(sq.id, users[0], 4);
     assert.equal(stale.kind, "INTRO", "starting the wrong chapter just gets the right intro");
     assert.equal(await code(svc.startTurn(sq.id, users[0], "1")), "bad_request");
+    assert.equal(await code(svc.startTurn(sq.id, users[0], 1, { profileComplete: false })), "profile_required");
     const a = await svc.startTurn(sq.id, users[0], 1);
     assert.ok(a.kind === "QUESTION");
     assert.equal(a.remainingMs, a.question.readMs + a.question.timerMs + 4000, "full time from the start");
