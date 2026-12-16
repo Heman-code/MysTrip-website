@@ -13,6 +13,13 @@ export const metadata: Metadata = {
     title: "Win a free Udaipur trip · Last Trip Standing",
     description: "10 minutes. Bring your squad. Not everyone makes it to 2027.",
     url: "https://www.mystrip.in/contest",
+    images: [{ url: "/og/contest.png", width: 1200, height: 630, alt: "Win a free trip to Udaipur. Last Trip Standing, MysTrip's New Year contest." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Win a free Udaipur trip · Last Trip Standing",
+    description: "10 minutes. Bring your squad. Not everyone makes it to 2027.",
+    images: ["/og/contest.png"],
   },
 };
 
@@ -25,7 +32,7 @@ const STEPS = [
 ];
 
 const PRIZES = [
-  { who: "1st squad drawn", top: "Free Udaipur Kite Festival trip", topNote: "for one member, picked from chits", rest: "₹1,000 off for everyone else in the squad" },
+  { who: "1st squad drawn", top: "Free Udaipur Kite Festival trip", topNote: "for one member, picked from chits", rest: "₹1,000 off for everyone else in the squad who's still in the draw" },
   { who: "2nd squad drawn", top: "50% off the Udaipur trip", topNote: "for one member", rest: "₹1,000 off for everyone else" },
   { who: "3rd squad drawn", top: "₹1,000 off", topNote: "for one member", rest: "₹200 off for everyone else" },
   { who: "Everyone who finishes", top: "₹100 off", topNote: "your next MysTrip, automatically", rest: "" },
@@ -88,6 +95,9 @@ export default function ContestPage() {
           <p className="mt-6 text-sm text-white/50 flex items-start gap-2">
             <Camera size={16} className="shrink-0 mt-0.5" />
             Share your squad card on your Instagram story and tag @mystrip.in for an extra entry. One prize per person; coupons can&apos;t be combined.
+          </p>
+          <p className="mt-2 text-sm text-white/50">
+            Full contest rules: <Link href="/terms#contest" className="underline underline-offset-2 text-white/80 hover:text-white">Terms, section 12</Link>.
           </p>
         </div>
       </section>

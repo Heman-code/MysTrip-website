@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { reviews } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { isAdminRole } from "@/lib/admin-auth";
+import { revalidateReviewsCache } from "@/lib/db/reviews";
 
 export async function PATCH(
   _req: NextRequest,
@@ -17,5 +18,6 @@ export async function PATCH(
 
   const { id } = await params;
   await db.update(reviews).set({ isApproved: true }).where(eq(reviews.id, id));
+  revalidateReviewsCache();
   return NextResponse.json({ ok: true });
 }

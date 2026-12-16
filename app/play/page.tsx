@@ -7,13 +7,21 @@ import PlayHub from "./PlayHub";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Last Trip Standing · MysTrip",
+  title: "Last Trip Standing · Win a free Udaipur trip",
   description: "Win a free Udaipur trip. A 10-minute zombie survival game for you and your squad. Not everyone makes it to 2027. Free, 14–31 December.",
   openGraph: {
     title: "Last Trip Standing · Win a free Udaipur trip",
     description: "10 minutes. Bring your squad. Not everyone makes it to 2027.",
-    url: "https://mystrip.in/play",
+    url: "https://www.mystrip.in/play",
+    images: [{ url: "/og/contest.png", width: 1200, height: 630, alt: "Win a free trip to Udaipur. Last Trip Standing, MysTrip's New Year contest." }],
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Win a free Udaipur trip · Last Trip Standing",
+    description: "10 minutes. Bring your squad. Not everyone makes it to 2027.",
+    images: ["/og/contest.png"],
+  },
+  alternates: { canonical: "https://www.mystrip.in/play" },
 };
 
 // The no-sign-up teaser is set in Udaipur, the prize (a squad's real location is drawn later).

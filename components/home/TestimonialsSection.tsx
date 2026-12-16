@@ -1,38 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PublicReview } from "@/lib/db/reviews";
 
-const testimonials = [
-  {
-    name: "Aarav S.",
-    college: "BBA, Manipal University Jaipur",
-    text: "Honestly the best decision I made in first year. Was nervous going solo but within an hour it felt like I knew everyone. That's the MysTrip thing.",
-    rating: 5,
-    trip: "Jaipur Exploration",
-    batch: "Sem 1, 2025",
-    initial: "A",
-  },
-  {
-    name: "Priya K.",
-    college: "B.Tech CSE, MUJ",
-    text: "The trek was hard but what hit different was the people. We still have a group chat that's more active than my college group. Unreal.",
-    rating: 5,
-    trip: "Kedarkantha Trek",
-    batch: "Winter 2025",
-    initial: "P",
-  },
-  {
-    name: "Karan M.",
-    college: "MBA, MUJ",
-    text: "Coming from a metro, I was skeptical about a 'student travel company'. But these guys are legit. Organised, transparent, actually fun.",
-    rating: 5,
-    trip: "Udaipur Weekend",
-    batch: "Oct 2025",
-    initial: "K",
-  },
-];
-
-function ReviewCard({ name, college, text, rating, trip, batch, initial, delay }: typeof testimonials[0] & { delay: number }) {
+// Real reviews only: approved reviews from travellers with a booking
+// (lib/db/reviews.ts). The section hides itself until there's at least one.
+function ReviewCard({ name, college, text, rating, trip, batch, delay }: PublicReview & { delay: number }) {
+  const initial = name.charAt(0).toUpperCase();
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -91,7 +65,7 @@ function ReviewCard({ name, college, text, rating, trip, batch, initial, delay }
   );
 }
 
-export default function TestimonialsSection() {
+export default function TestimonialsSection({ reviews }: { reviews: PublicReview[] }) {
   const headingRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -104,6 +78,7 @@ export default function TestimonialsSection() {
     return () => observer.disconnect();
   }, []);
 
+  if (reviews.length === 0) return null;
   return (
     <section className="py-12 sm:py-20 lg:py-24" style={{ background: "#01180F" }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -141,14 +116,11 @@ export default function TestimonialsSection() {
         </div>
 
         <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-3 scrollbar-none md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:mx-0 md:px-0 md:pb-0">
-          {testimonials.map((t, i) => (
-            <ReviewCard key={t.name} {...t} delay={i * 120} />
+          {reviews.slice(0, 3).map((t, i) => (
+            <ReviewCard key={t.id} {...t} delay={i * 120} />
           ))}
         </div>
 
-        <p className="text-center text-xs sm:text-sm mt-6 sm:mt-10" style={{ color: "rgba(255,255,255,0.55)" }}>
-          Real verified reviews dropping after our July trips. Stay tuned.
-        </p>
       </div>
     </section>
   );

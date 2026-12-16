@@ -23,6 +23,8 @@
 //
 // app/icon.png and app/apple-icon.png are intentionally untouched: Next.js's
 // file-convention icons only support .ico/.jpg/.jpeg/.png/.svg, not .webp.
+// public/og/ (link-preview images) is skipped too: WhatsApp and other apps
+// show PNG/JPEG previews reliably, WebP not always.
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -32,11 +34,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
 const SOURCE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg"]);
 const MAX_EDGE = 1920;
+const SKIP_DIRS = new Set([path.join(PUBLIC_DIR, "og")]);
 
 function walk(dir, files = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, files);
+    if (entry.isDirectory()) { if (!SKIP_DIRS.has(full)) walk(full, files); }
     else if (SOURCE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) files.push(full);
   }
   return files;

@@ -169,7 +169,7 @@ export default function PlayLanding({ screens, join, closesAt }: { screens: stri
               Already on MysTrip? <a href={`/auth/login?callbackUrl=${enc}`} className="underline underline-offset-2 text-white">Sign in</a>
             </p>
           </div>
-          <p className="text-center text-[11px]" style={{ color: C.faint }}>Free. Anyone can play; prizes are for MUJ students.</p>
+          <p className="text-center text-[11px]" style={{ color: C.faint }}>Free. Anyone can play; prizes are for MUJ students. <Link href="/terms#contest" className="underline">Rules</Link></p>
         </div>
       )}
     </GameScreen>

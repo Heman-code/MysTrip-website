@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: "The terms that cover booking and joining a MysTrip trip.",
+  description: "The terms that cover booking and joining a MysTrip trip, and the rules of the Last Trip Standing contest.",
   alternates: { canonical: "https://www.mystrip.in/terms" },
 };
 
@@ -12,6 +12,7 @@ const sections = [
     title: "1. Who this covers",
     body: [
       "These terms apply to anyone who creates a MysTrip account or registers for a MysTrip or Sundarone Tribe trip. Sundarone Tribe is a project run by MysTrip, exclusively for Sundarone Hostel residents — same rules, same team behind it.",
+      "If you play Last Trip Standing, our New Year contest, section 12 (the contest rules) applies too.",
     ],
   },
   {
@@ -93,6 +94,24 @@ const sections = [
       "We may update these terms as MysTrip grows. Meaningful changes will be reflected here with an updated date.",
     ],
   },
+  {
+    id: "contest",
+    title: "12. Last Trip Standing: contest rules",
+    body: [
+      "Organiser and cost. Last Trip Standing is run by MysTrip. It's free to play, and you don't need to book a trip or buy anything to play or to win.",
+      "Dates. You can play from 14 December 2026 until 31 December 2026, 11:59 PM IST. Squads that never start, and players who haven't finished by then, don't make it into the draw. Winners are drawn live on Instagram (@mystrip.in) on 1 January 2027.",
+      "Who can play and who can win. Anyone with a MysTrip account can play. Prizes are only for current Manipal University Jaipur (MUJ) students who gave a valid registration number before playing. Winners must show their college ID to claim. One account per person, and a registration number can only be used on one account.",
+      "Squads and entries. Squads have 2 to 4 players. Every squad that reaches its reveal gets 1 draw entry, plus 1 for each member who shares the squad card on their Instagram story tagging @mystrip.in and whose share a MysTrip admin verifies (up to +4). You can play in as many squads as you like, but only your first 5 revealed squads count for the draw.",
+      "Who stays in the draw. Dying in the story doesn't take you out. Being voted out at the Campfire Council, getting caught lying, confessing a bite without being cured, or not finishing by the deadline does, as the game explains.",
+      "The draw. Three squads are picked at random, weighted by their entries. In each picked squad, one winner is picked at random from the members still in the draw.",
+      "Prizes. 1st squad: a free place on the Udaipur Kite Festival trip (on its published dates, as listed on its trip page) for the winner, and ₹1,000 off for everyone else in the squad who's still in the draw. 2nd squad: 50% off the Udaipur trip for the winner, ₹1,000 off for the rest. 3rd squad: ₹1,000 off for the winner, ₹200 off for the rest. Everyone who finishes a game: ₹100 off.",
+      "Coupons. Contest discounts are coupons on your MysTrip account. They're single-use, one coupon per booking, can't be combined with other coupons, can't be exchanged for cash and can't be transferred to someone else.",
+      "One prize per person. If someone is picked in a second squad, the draw moves on to the next name.",
+      "Winners are announced in the live draw and contacted on the WhatsApp number in their profile. If a winner can't travel on the trip dates, MysTrip will work out a fair alternative with them and announce it.",
+      "Fair play. We may remove entries or prizes for fake or duplicate accounts, someone else's registration number, automated play, or abusing a bug. If something technical goes wrong, we may pause or extend the contest, and we'll post any change on this page and on Instagram.",
+      "Instagram isn't involved in running this contest and doesn't sponsor or endorse it.",
+    ],
+  },
 ];
 
 export default function TermsPage() {
@@ -110,14 +129,14 @@ export default function TermsPage() {
             Terms
           </h1>
           <p className="mt-3 text-sm sm:text-base text-white/50 max-w-lg">
-            Last updated July 2026. The rules that keep every trip running smoothly.
+            Last updated December 2026. The rules that keep every trip, and the contest, running smoothly.
           </p>
         </div>
       </section>
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
         {sections.map((s) => (
-          <div key={s.title} className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100">
+          <div key={s.title} id={"id" in s ? s.id : undefined} className="bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 scroll-mt-24">
             <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-4" style={{ fontFamily: "'Clash Display', sans-serif" }}>
               {s.title}
             </h2>

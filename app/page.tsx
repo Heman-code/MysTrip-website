@@ -7,6 +7,7 @@ import TestimonialsSection from "@/components/home/TestimonialsSection";
 import ComingSoon from "@/components/home/ComingSoon";
 import type { Metadata } from "next";
 import { getCachedUpcomingTrips, toTripCardData } from "@/lib/db/trips";
+import { getCachedApprovedReviews } from "@/lib/db/reviews";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://www.mystrip.in" },
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default async function HomePage() {
   // Sundarone partnership is paused: its trips stay on /sundarone only, not in the calendar.
-  const dbTrips = await getCachedUpcomingTrips("mystrip");
+  const [dbTrips, reviews] = await Promise.all([getCachedUpcomingTrips("mystrip"), getCachedApprovedReviews()]);
   const allTrips = dbTrips.map(toTripCardData);
 
   return (
@@ -25,7 +26,7 @@ export default async function HomePage() {
       <ComingSoon />
       <TribeGallery />
       <WhyMysTrip />
-      <TestimonialsSection />
+      <TestimonialsSection reviews={reviews} />
     </>
   );
 }

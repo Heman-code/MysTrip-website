@@ -164,7 +164,7 @@ export default function UpcomingTrips({ featuredTrips, totalTripsCount }: { feat
               {totalTripsCount > 3 ? `${totalTripsCount - 3} More Adventures` : "More Adventures Loading"}
             </p>
             <p className="text-xs sm:text-sm text-gray-400 mt-1.5 sm:mt-2 max-w-[180px] leading-relaxed">
-              Even-semester calendar & the Manali Himalayan trek, coming soon.
+              Himalayan trek, Manali post-midterm and the new calendar: coming soon.
             </p>
             <Link
               href="/trips"

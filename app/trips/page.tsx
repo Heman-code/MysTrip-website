@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     title: "Upcoming Trips from Jaipur | MysTrip",
     description: "Treks, day explorations, weekend escapes, and flagship journeys — MysTrip's full calendar.",
     url: "https://www.mystrip.in/trips",
+    images: [{ url: "/trips/hero-udaipur-cliff-group-2.webp", width: 1920, height: 1280, alt: "MysTrip travellers on a trip" }],
   },
 };
 
@@ -71,7 +72,7 @@ export default async function TripsPage() {
       {/* Client: filter + trips */}
       <TripsClient allTrips={allTrips} />
 
-      {/* Teasers: even-semester calendar + Himalayan trek */}
+      {/* Teasers: Himalayan trek, Manali post-midterm, even-semester calendar */}
       <ComingSoon />
 
       {/* Bottom CTA */}

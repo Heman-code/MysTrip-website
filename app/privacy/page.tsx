@@ -14,7 +14,9 @@ const sections = [
       "When you create an account: your name, college email, phone number, and college (optional).",
       "When you register for a trip: your WhatsApp number, a guardian's contact number, your college registration number, a screenshot of your UPI payment, and a referral or coupon code if you have one.",
       "If you sign in with Google: your name, email address and profile photo from your Google account. We don't get your Google password or anything else in your Google account. If you already have a MysTrip account with the same email, Google signs you into that account.",
-      "If you play Last Trip Standing (our New Year contest): your WhatsApp number, and, if you're an MUJ student, your year, branch and college registration number. Your answers and squad results are stored so the game works and the prize draw can be checked.",
+      "If you play Last Trip Standing (our New Year contest): your WhatsApp number, and, if you're an MUJ student, your year, branch and college registration number. Your answers and squad results are stored so the game works and the prize draw can be checked. If you claim the Instagram share bonus, the Instagram handle you give us.",
+      "If you turn on notifications: a push subscription from your browser (a technical address your browser gives us), so we can send you trip updates. You can turn it off any time in your browser settings.",
+      "If you arrive through a MysTrip ambassador's link: which ambassador sent you, so they get credit if you book.",
       "Automatically: basic technical data like IP address and browser type, used only for security (e.g. rate-limiting login attempts) and not for tracking or advertising.",
     ],
   },
@@ -37,7 +39,7 @@ const sections = [
   {
     title: "4. Who we share it with",
     body: [
-      "We don't sell your data. It's shared only where necessary to run the service: our database and hosting providers (to store your account and trip data securely), and our email provider (to send account and password-reset emails).",
+      "We don't sell your data. It's shared only where necessary to run the service: our hosting provider (Cloudflare), our database provider (Neon), a rate-limiting service that briefly counts requests to stop abuse (Upstash), our email provider (to send account and password-reset emails), and, if you turn on notifications, your browser's own push service, which delivers them.",
       "Trip photos/reels shot by our crew during trips may be used on MysTrip's or Sundarone Tribe's Instagram and marketing. If you'd rather not be featured, just tell a crew lead on the day.",
     ],
   },
@@ -56,7 +58,10 @@ const sections = [
   {
     title: "7. Cookies",
     body: [
-      "We use a single essential cookie to keep you logged in. We don't use third-party advertising or tracking cookies.",
+      "An essential cookie keeps you logged in.",
+      "If you arrive through an ambassador's link, a referral cookie (mystrip_ref) remembers who sent you for 30 days.",
+      "Your browser also stores a few small preferences on your device, like whether you closed a pop-up or turned the game's sound on. They never leave your device.",
+      "We don't use advertising or third-party tracking cookies.",
     ],
   },
   {

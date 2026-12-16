@@ -201,7 +201,7 @@ export default async function SundaronePage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
             <div className="flex flex-nowrap overflow-x-auto gap-5 sm:gap-8 scrollbar-none">
               {[
-                { num: `${sundaroneTrips.length}`, label: "trips" },
+                { num: sundaroneTrips.length ? `${sundaroneTrips.length}` : "New", label: sundaroneTrips.length ? "trips" : "trips soon" },
                 { num: "Exam-safe", label: "dates" },
                 { num: "Price", label: "revealing soon" },
                 { num: "Residents", label: "only" },
@@ -245,7 +245,7 @@ export default async function SundaronePage() {
                   { icon: "🏠", label: "Residents only", sub: "Every trip is exclusively for Sundarone students" },
                   { icon: "🗓️", label: "Exam-safe dates", sub: "Planned around MUJ academic calendar" },
                   { icon: "🧭", label: "Guided trips", sub: "Experienced hosts on every trip" },
-                  { icon: "👨‍👩‍👧", label: "Parents welcome", sub: "Networking events for families too" },
+                  { icon: "🤝", label: "Your batch", sub: "Hallmates, seniors and new friends" },
                 ].map((item) => (
                   <div key={item.label} className="p-3 sm:p-4 rounded-xl border border-gray-100">
                     <span className="text-xl">{item.icon}</span>
@@ -301,67 +301,13 @@ export default async function SundaronePage() {
         </section>
       )}
 
-      {/* ─── PARENTS NETWORKING ──────────────────────────────────────────── */}
-      <section className="py-12 sm:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex flex-col lg:flex-row gap-6 lg:gap-10 items-center">
-              <div className="flex-1">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] mb-3 sm:mb-4" style={{ color: "#FF6016" }}>
-                  For families · Jul 15–19
-                </p>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight mb-3 sm:mb-4"
-                  style={{ fontFamily: "'Clash Display', sans-serif" }}>
-                  Parents&apos; Networking Week
-                </h2>
-                <p className="text-sm sm:text-base text-gray-500 leading-relaxed mb-4 sm:mb-6">
-                  When parents leave their child at Sundarone for the first time, they leave a little anxious.
-                  This week is for them — curated day trips so families can meet each other and go home
-                  knowing the community their child now belongs to.
-                </p>
-                <div className="flex flex-col gap-3">
-                  {[
-                    { icon: "🏛️", title: "Jaipur Exploration", desc: "Amer Fort, Hawa Mahal, Old City food trail — see the city your child calls home." },
-                    { icon: "🙏", title: "Khatu Shyamji Darshan", desc: "A blessed beginning. Temple visit to Khatu Shyamji, Sikar — prasad and community." },
-                  ].map((opt) => (
-                    <div key={opt.title} className="flex gap-4 p-4 rounded-xl border border-gray-100 bg-gray-50">
-                      <span className="text-xl flex-shrink-0">{opt.icon}</span>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between mb-1">
-                          <p className="font-bold text-gray-800 text-sm" style={{ fontFamily: "'Clash Display', sans-serif" }}>{opt.title}</p>
-                          <span className="text-xs font-medium" style={{ color: "#FF6016" }}>Price soon</span>
-                        </div>
-                        <p className="text-xs text-gray-400 leading-relaxed">{opt.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-xs text-gray-300 mt-4">Register at Sundarone reception · Running daily Jul 15–19</p>
-              </div>
-
-              <div className="w-full lg:w-72 flex-shrink-0">
-                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden">
-                  <Image src="/trips/gallery-banki-circle-aerial.webp" alt="Community" fill className="object-cover" sizes="300px" />
-                  <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(11,61,89,0.85) 0%, transparent 55%)" }} />
-                  <div className="absolute bottom-5 left-5 right-5">
-                    <p className="text-white font-bold text-sm leading-snug" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-                      &ldquo;My parents came for the Jaipur tour and they finally stopped worrying about me.&rdquo;
-                    </p>
-                    <p className="text-white/50 text-xs mt-2">— Sundarone resident, Batch 2025</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ─── FULL SEMESTER CALENDAR ──────────────────────────────────────── */}
+      {sundaroneTrips.length > 0 && (
       <section id="all-trips" className="py-12 sm:py-20" style={{ background: "#f4f6f9" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-6 sm:mb-10">
             <p className="text-xs font-bold uppercase tracking-[0.18em] mb-2 sm:mb-3" style={{ color: "#FF6016" }}>
-              July – December 2026
+              This semester
             </p>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight"
               style={{ fontFamily: "'Clash Display', sans-serif" }}>
@@ -377,6 +323,7 @@ export default async function SundaronePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ─── FINAL CTA ───────────────────────────────────────────────────── */}
       <section className="py-14 sm:py-20 lg:py-24" style={{ background: "#0b3d59" }}>

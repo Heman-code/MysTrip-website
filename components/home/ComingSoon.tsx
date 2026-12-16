@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { CalendarDays, Mountain } from "lucide-react";
+import { Bus, CalendarDays, Mountain } from "lucide-react";
 
 // Teasers for announcements that don't have a bookable trip yet. Shown on the
 // homepage and the /trips page. Remove a card once its trip goes live.
@@ -19,33 +19,52 @@ export default function ComingSoon({ tone = "light" }: { tone?: "light" | "dark"
           The even semester is loading.
         </h2>
 
-        <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
-          {/* Himalayan trek */}
-          <div className="relative rounded-2xl overflow-hidden min-h-[220px] sm:min-h-[280px] flex items-end">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-3">
+          {/* Annual Himalayan trek: Kuari Pass + Pangarchulla Peak */}
+          <div className="relative rounded-2xl overflow-hidden min-h-[240px] sm:min-h-[300px] flex items-end">
             <Image
               src="/trips/gallery-kedarkantha-peaks-2.webp"
               alt="Snow-covered Himalayan peaks"
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
+              sizes="(max-width: 768px) 100vw, 33vw"
               className="object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
             <div className="relative p-5 sm:p-7">
               <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full text-white mb-3" style={{ background: "#01574A" }}>
-                <Mountain size={13} /> ANNUAL HIMALAYAN TREK
+                <Mountain size={13} /> REGISTRATIONS OPENING SOON
               </span>
-              <h3 className="text-xl sm:text-3xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>
-                MysTrip Annual Himalayan Trek: Manali
+              <h3 className="text-xl sm:text-2xl font-bold text-white leading-tight" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+                Annual Himalayan Trek: Kuari Pass + Pangarchulla Peak
               </h3>
-              <p className="text-sm text-white/70 mt-1.5 sm:mt-2 max-w-md leading-relaxed">
-                Snow, summits and the whole tribe in the mountains. Dates and details dropping soon.
+              <p className="text-sm text-white/70 mt-1.5 sm:mt-2 leading-relaxed">
+                Snow, summits and the whole tribe in the Garhwal Himalaya. Dates and details dropping soon.
               </p>
             </div>
           </div>
 
+          {/* Post-midterm trip: Manali */}
+          <div
+            className="relative rounded-2xl overflow-hidden p-5 sm:p-7 flex flex-col justify-end min-h-[240px] sm:min-h-[300px]"
+            style={{ background: "linear-gradient(160deg, #0B1210 0%, #01574A 100%)" }}
+          >
+            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white/10 flex items-center justify-center mb-auto">
+              <Bus className="text-white" size={24} />
+            </div>
+            <span className="self-start text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 text-white mt-6 mb-3">
+              POST-MIDTERM TRIP
+            </span>
+            <h3 className="text-xl sm:text-2xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+              Manali
+            </h3>
+            <p className="text-sm text-white/75 mt-1.5 sm:mt-2 leading-relaxed">
+              Mid-terms end, the bus leaves for the mountains. Dates and details coming soon.
+            </p>
+          </div>
+
           {/* Even semester calendar */}
           <div
-            className="rounded-2xl p-5 sm:p-7 flex flex-col justify-end min-h-[220px] sm:min-h-[280px]"
+            className="rounded-2xl p-5 sm:p-7 flex flex-col justify-end min-h-[240px] sm:min-h-[300px]"
             style={{ background: "linear-gradient(135deg, #FF6016 0%, #FFB001 100%)" }}
           >
             <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-white/20 flex items-center justify-center mb-auto">
@@ -54,11 +73,11 @@ export default function ComingSoon({ tone = "light" }: { tone?: "light" | "dark"
             <span className="self-start text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-white/25 text-white mt-6 mb-3">
               JANUARY – MAY 2027
             </span>
-            <h3 className="text-xl sm:text-3xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>
+            <h3 className="text-xl sm:text-2xl font-bold text-white" style={{ fontFamily: "'Clash Display', sans-serif" }}>
               Even Semester Calendar
             </h3>
-            <p className="text-sm text-white/85 mt-1.5 sm:mt-2 max-w-md leading-relaxed">
-              Treks, weekend escapes and the post-midterm trip, all planned around your semester. Full calendar coming soon.
+            <p className="text-sm text-white/85 mt-1.5 sm:mt-2 leading-relaxed">
+              Treks and weekend escapes, all planned around your semester. Full calendar coming soon.
             </p>
           </div>
         </div>
