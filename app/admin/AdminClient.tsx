@@ -1,5 +1,6 @@
 "use client";
 
+import ContestAdminCard from "./ContestAdminCard";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -367,6 +368,13 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
             </h1>
           </div>
           <div className="flex gap-1 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
+            {/* The contest has its own admin (/admin/game): first in the row while it matters. */}
+            <a href="/admin/game"
+              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold flex-shrink-0 whitespace-nowrap inline-flex items-center gap-2"
+              style={{ background: "rgba(255,96,22,0.15)", color: "#FF6016", border: "1px solid rgba(255,96,22,0.4)" }}>
+              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#FF6016" }} />
+              Contest
+            </a>
             {tabs.map((tab, i) => (
               <button
                 key={tab}
@@ -390,6 +398,7 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
         {/* Overview */}
         {activeTab === 0 && (
           <div className="space-y-6">
+            <ContestAdminCard />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { label: "Total Members", value: stats.totalUsers, icon: Users, color: "#FF6016" },
