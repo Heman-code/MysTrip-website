@@ -2,7 +2,7 @@
 // Logged out: the three opening screens, then sign in to play.
 
 import { useState } from "react";
-import { GameScreen, Btn, C, Story } from "./ui";
+import { GameScreen, Btn, C, Story, StoryText } from "./ui";
 import { OPENING } from "@/lib/game/content/story";
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "numeric", timeZone: "Asia/Kolkata" });
@@ -19,7 +19,7 @@ export default function PlayLanding({ screens, join, startsAt, closesAt }: { scr
         <div className="flex-1 flex flex-col justify-center gap-8 py-8">
           <div>
             <p className="text-xs tracking-[0.3em] uppercase mb-4" style={{ color: C.sunset }}>MysTrip · New Year 2027</p>
-            <h1 className="text-5xl font-bold leading-[0.95]">Last Trip<br />Standing</h1>
+            <h1 className="text-5xl font-bold leading-[0.95] lts-title" style={{ textShadow: "0 4px 30px rgba(0,0,0,.6)" }}>Last Trip<br />Standing</h1>
             <p className="mt-5 text-[15px] leading-relaxed" style={{ color: C.dim }}>
               A 10-minute zombie survival game for 2–4 friends. Seven chapters. Three hearts.
               One of you might not be who you think.
@@ -51,7 +51,7 @@ export default function PlayLanding({ screens, join, startsAt, closesAt }: { scr
             ? <Btn variant="ghost" onClick={() => setI(i + 1)}>Next</Btn>
             : <a href={login}><Btn>{OPENING.buttonSignedOut}</Btn></a>}
         </>}>
-          <p key={i} className="text-xl leading-relaxed lts-fade">{screens[i]}</p>
+          <StoryText key={i} text={screens[i]} />
         </Story>
       )}
     </GameScreen>

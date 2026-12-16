@@ -31,14 +31,14 @@ export default function Reveal({ squadId, coupon }: { squadId: string; coupon: S
     return (
       <Story footer={
         <Btn onClick={() => {
-          play(last ? "fatal" : "tap");
+          play(last ? "boom" : "sting");
           if (last) { buzz([60, 40, 120]); sessionStorage.setItem(seenKey, "1"); }
           setLine(line + 1);
         }}>{last ? "See who made it" : "Continue"}</Btn>
       }>
         <div className="space-y-4">
           {r.lines.slice(0, line + 1).map((l, i) => (
-            <p key={i} className={`leading-relaxed ${i === line ? "text-2xl font-semibold lts-fade" : "text-base"}`} style={{ color: i === line ? C.text : C.faint }}>{l}</p>
+            <p key={i} className={`leading-relaxed ${i === line ? "text-2xl font-semibold lts-rise" : "text-base"}`} style={{ color: i === line ? C.text : C.faint, textShadow: "0 2px 18px rgba(0,0,0,.8)" }}>{l}</p>
           ))}
         </div>
       </Story>
@@ -53,7 +53,7 @@ function Result({ r, squadId, coupon }: { r: RevealResponse; squadId: string; co
   return (
     <div className="flex-1 flex flex-col pt-4 pb-4">
       <p className="text-xs uppercase tracking-[0.3em]" style={{ color: C.dim }}>{r.squadName}</p>
-      <h1 className="mt-2 text-5xl font-bold leading-[0.95] lts-fade" style={{ color: C.sunset }}>{r.title}</h1>
+      <h1 className="mt-2 text-5xl font-bold leading-[0.95] lts-title" style={{ color: C.sunset, textShadow: "0 4px 30px rgba(0,0,0,.6)" }}>{r.title}</h1>
       <p className="mt-3 text-lg">{r.survivalRate}% made it to 2027</p>
 
       <ul className="mt-6 space-y-2">

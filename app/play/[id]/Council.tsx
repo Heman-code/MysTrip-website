@@ -59,22 +59,22 @@ export default function Council({ squad, onRevealed }: { squad: SquadView; onRev
   if (view.myAnswer == null && shown <= view.clues.length) {
     if (shown === 0) {
       return (
-        <Story footer={<Btn onClick={() => { play("fire"); setShown(1); }}>Look at the clues</Btn>}>
+        <Story footer={<Btn onClick={() => { play("flip"); setShown(1); }}>Look at the clues</Btn>}>
           <Flame size={28} style={{ color: C.sunset }} />
           <p className="mt-3 text-xs uppercase tracking-[0.3em]" style={{ color: C.sunset }}>The Campfire Council</p>
-          <p className="mt-4 text-xl leading-relaxed lts-fade">{view.opening}</p>
+          <p className="mt-4 text-xl leading-relaxed lts-rise" style={{ textShadow: "0 2px 18px rgba(0,0,0,.8)" }}>{view.opening}</p>
         </Story>
       );
     }
     return (
       <Story footer={
-        <Btn onClick={() => setShown(shown + 1)}>{shown < view.clues.length ? "Next clue" : "Decide"}</Btn>
+        <Btn onClick={() => { if (shown < view.clues.length) play("flip"); setShown(shown + 1); }}>{shown < view.clues.length ? "Next clue" : "Decide"}</Btn>
       }>
         <p className="text-xs uppercase tracking-[0.3em] flex items-center gap-2" style={{ color: C.dim }}><Search size={13} /> Clue {Math.min(shown, view.clues.length)} of {view.clues.length}</p>
         <div className="mt-5 space-y-3">
           {view.clues.slice(0, shown).map((c, i) => (
-            <div key={i} className={`p-5 rounded-2xl text-lg leading-snug ${i === shown - 1 ? "lts-fade" : ""}`}
-              style={{ background: "#F3EADB", color: "#2A2118", transform: `rotate(${[-1.2, 0.8, -0.5][i % 3]}deg)`, opacity: i === shown - 1 ? 1 : 0.55 }}>
+            <div key={i} className={`p-5 rounded-2xl text-lg leading-snug ${i === shown - 1 ? "lts-drop-in" : ""}`}
+              style={{ background: "#F3EADB", color: "#2A2118", transform: `rotate(${[-1.2, 0.8, -0.5][i % 3]}deg)`, opacity: i === shown - 1 ? 1 : 0.55, boxShadow: "0 10px 30px rgba(0,0,0,.45), inset 0 0 40px rgba(120,80,30,.12)" }}>
               {c}
             </div>
           ))}

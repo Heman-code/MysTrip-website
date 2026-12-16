@@ -8,7 +8,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Skull } from "lucide-react";
 import { playApi, ApiError, type AnswerView, type TurnView } from "@/lib/game/client/api";
 import { buzz, play } from "@/lib/game/client/sound";
-import { Btn, C, Notice, Spinner, Story, chooseSound, useSoundPref } from "../ui";
+import { Btn, C, Notice, PhoneNotice, Spinner, Story, StoryText, chooseSound, useSceneMood, useSoundPref } from "../ui";
+import { UNKNOWN_NUMBER_MESSAGE } from "@/lib/game/content/story";
+import type { Phase } from "../scene/Scene";
 
 type Q = Extract<TurnView, { kind: "QUESTION" }>;
 type Intro = Extract<TurnView, { kind: "INTRO" }>;
@@ -17,10 +19,14 @@ type Bite = Extract<TurnView, { kind: "BITE" }>;
 /** Must match RULES.timerGraceMs on the server: the client's countdown ends this much earlier. */
 const GRACE_MS = 4000;
 const TITLE_MS = 2600;
+const SMS_MS = 3800;
+/** The night moving on, shown on each title card (Chapter 1's title is its time). */
+const CLOCK: Record<number, string> = { 2: "2:16 AM", 3: "2:41 AM", 4: "3:18 AM", 5: "4:12 AM", 6: "4:40 AM", 7: "6:04 AM" };
 
 type Stage =
   | { s: "loading" }
   | { s: "opening"; intro: Intro; i: number }
+  | { s: "sms"; intro: Intro }
   | { s: "title"; intro: Intro }
   | { s: "cold"; intro: Intro }
   | { s: "question"; q: Q; start: number }
@@ -36,15 +42,19 @@ export default function Game({ squadId, onHearts, onEnd }: {
 }) {
   const [stage, setStage] = useState<Stage>({ s: "loading" });
   const [error, setError] = useState("");
+  const [chapter, setChapter] = useState(1);
 
   const show = useCallback((v: TurnView) => {
     setError("");
     if ("hearts" in v) onHearts(v.hearts);
+    if ("chapter" in v) setChapter(v.chapter);
     switch (v.kind) {
       case "INTRO": {
         // A refresh in the same tab doesn't replay the opening screens.
         const seen = sessionStorage.getItem(`lts:opened:${squadId}`) === "1";
-        setStage(v.opening?.length && !seen ? { s: "opening", intro: v, i: 0 } : { s: "title", intro: v });
+        // After Chapter 4 the unknown number texts again (Bible: Director's cut), once per run.
+        const sms = v.chapter === 5 && sessionStorage.getItem(`lts:sms:${squadId}`) !== "1";
+        setStage(v.opening?.length && !seen ? { s: "opening", intro: v, i: 0 } : sms ? { s: "sms", intro: v } : { s: "title", intro: v });
         break;
       }
       case "QUESTION": {
@@ -101,6 +111,11 @@ export default function Game({ squadId, onHearts, onEnd }: {
     else { setStage({ s: "loading" }); playApi.turn(squadId).then(show, (e) => fail(e)); }
   }, [fail, show, squadId]);
 
+  // The backdrop follows the story: the hour, focus while the clock runs, black on a death.
+  const fatal = stage.s === "result" && (stage.r.outcome === "FATAL" || stage.r.died);
+  const phase: Phase = stage.s === "opening" ? "night" : stage.s === "bite" ? 6 : stage.s === "sms" ? 5 : (chapter as Phase);
+  useSceneMood({ phase, focus: stage.s === "question" || stage.s === "bite", black: fatal });
+
   if (error) {
     return (
       <div className="flex-1 flex flex-col justify-center gap-4">
@@ -120,6 +135,8 @@ export default function Game({ squadId, onHearts, onEnd }: {
         sessionStorage.setItem(`lts:opened:${squadId}`, "1");
         setStage({ s: "title", intro: stage.intro });
       }} />;
+    case "sms":
+      return <Sms onDone={() => { sessionStorage.setItem(`lts:sms:${squadId}`, "1"); setStage({ s: "title", intro: stage.intro }); }} />;
     case "title":
       return <TitleCard intro={stage.intro} onDone={() => setStage({ s: "cold", intro: stage.intro })} />;
     case "cold":
@@ -166,21 +183,39 @@ function Opening({ stage, onNext }: { stage: Extract<Stage, { s: "opening" }>; o
         </Btn>
       )}
     </>}>
-      <p key={stage.i} className={`${screens[stage.i].length > 320 ? "text-lg" : "text-xl"} leading-relaxed lts-fade`}>{screens[stage.i]}</p>
+      <StoryText key={stage.i} text={screens[stage.i]} />
     </Story>
+  );
+}
+
+function Sms({ onDone }: { onDone: () => void }) {
+  useEffect(() => {
+    play("notify");
+    buzz([70, 60, 70]);
+    const t = setTimeout(onDone, SMS_MS);
+    return () => clearTimeout(t);
+  }, [onDone]);
+  return (
+    <button className="flex-1 flex flex-col justify-center text-left" onClick={onDone}>
+      <p className="text-sm mb-4 lts-rise" style={{ color: C.dim }}>Your phone buzzes again.</p>
+      <PhoneNotice text={UNKNOWN_NUMBER_MESSAGE} />
+      <p className="mt-6 text-sm lts-rise" style={{ color: C.faint, animationDelay: "1.4s" }}>It means nothing. Or everything.</p>
+    </button>
   );
 }
 
 function TitleCard({ intro, onDone }: { intro: Intro; onDone: () => void }) {
   useEffect(() => {
-    play(intro.sound);
+    play("boom");
+    const cue = setTimeout(() => play(intro.sound), 350);
     const t = setTimeout(onDone, TITLE_MS);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); clearTimeout(cue); };
   }, [intro, onDone]);
   return (
-    <button className="flex-1 flex flex-col items-center justify-center text-center lts-fade" onClick={onDone}>
-      <p className="text-xs uppercase tracking-[0.4em]" style={{ color: C.sunset }}>Chapter {intro.chapter}</p>
-      <h2 className="mt-4 text-5xl font-bold">{intro.chapterTitle}</h2>
+    <button className="flex-1 flex flex-col items-center justify-center text-center" onClick={onDone}>
+      <p className="text-xs uppercase tracking-[0.4em] lts-rise" style={{ color: C.sunset }}>Chapter {intro.chapter}</p>
+      <h2 className="mt-4 text-5xl font-bold lts-title" style={{ textShadow: "0 4px 30px rgba(0,0,0,.6)" }}>{intro.chapterTitle}</h2>
+      {CLOCK[intro.chapter] && <p className="mt-4 text-sm tabular-nums tracking-widest lts-rise" style={{ color: C.dim, animationDelay: ".6s" }}>{CLOCK[intro.chapter]}</p>}
     </button>
   );
 }
@@ -200,7 +235,7 @@ function ColdOpen({ intro, onGo }: { intro: Intro; onGo: () => void }) {
       </div>
     )}>
       <p className="text-xs uppercase tracking-[0.3em]" style={{ color: C.dim }}>Chapter {intro.chapter} · {intro.chapterTitle}</p>
-      <p className="mt-5 text-xl leading-relaxed lts-fade">{intro.coldOpen}</p>
+      <p className="mt-5 text-xl leading-relaxed lts-rise" style={{ textShadow: "0 2px 18px rgba(0,0,0,.7)" }}>{intro.coldOpen}</p>
     </Story>
   );
 }
@@ -228,7 +263,8 @@ function Question({ q, start, onAnswer }: { q: Q; start: number; onAnswer: (c: "
   useEffect(() => {
     if (phase !== "choose" || sent.current) return;
     const secs = Math.ceil(left / 1000);
-    if (secs <= 5 && secs !== lastTick.current && left > 0) { lastTick.current = secs; play("tick"); if (secs <= 3) buzz(25); }
+    // Last 5 seconds: a heartbeat each second and a short buzz (Bible: Pacing and effects).
+    if (secs <= 5 && secs !== lastTick.current && left > 0) { lastTick.current = secs; play("pulse"); buzz(secs <= 3 ? 40 : 25); }
     if (left <= 0) { sent.current = true; onAnswer("TIMEOUT"); }
   }, [phase, left, onAnswer]);
 
@@ -251,6 +287,7 @@ function Question({ q, start, onAnswer }: { q: Q; start: number; onAnswer: (c: "
   const urgent = phase === "choose" && left < 5000 && chosen == null;
   return (
     <div className="flex-1 flex flex-col pt-4 [@media(max-height:640px)]:pt-1">
+      {urgent && <div className="lts-urgent-edge" />}
       <p className="text-xs uppercase tracking-[0.3em]" style={{ color: C.dim }}>Chapter {q.chapter} · {q.chapterTitle}</p>
       {/* Timer: always takes its space, so nothing moves when it starts. */}
       <div className="mt-4 [@media(max-height:640px)]:mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: C.line }}>
@@ -258,19 +295,22 @@ function Question({ q, start, onAnswer }: { q: Q; start: number; onAnswer: (c: "
           width: `${phase === "choose" ? (left / timerMs) * 100 : 100}%`,
           background: urgent ? C.blood : C.sunset,
           opacity: phase === "choose" ? 1 : 0.25,
+          boxShadow: phase === "choose" ? `0 0 10px ${urgent ? C.blood : C.sunset}` : "none",
+          transition: "width .1s linear, background .3s",
         }} />
       </div>
       <div className="h-6 mt-2 text-right text-sm tabular-nums font-semibold" style={{ color: urgent ? C.blood : C.dim }}>
         {phase === "choose" && chosen == null ? `${Math.ceil(left / 1000)}s` : ""}
       </div>
       {/* Short phones (iPhone SE): everything must fit without scrolling while the clock runs. */}
-      <p className="mt-3 [@media(max-height:640px)]:mt-1 text-[21px] [@media(max-height:640px)]:text-lg leading-snug font-medium">{q.question.text}</p>
+      <p className="mt-3 [@media(max-height:640px)]:mt-1 text-[21px] [@media(max-height:640px)]:text-lg leading-snug font-medium lts-rise" style={{ textShadow: "0 2px 18px rgba(0,0,0,.8)" }}>{q.question.text}</p>
       <div className="mt-auto pt-8 [@media(max-height:640px)]:pt-4 grid gap-2.5 [@media(max-height:640px)]:gap-2" style={{ opacity: phase === "choose" ? 1 : 0, transition: "opacity .35s", pointerEvents: phase === "choose" ? "auto" : "none" }}
         aria-hidden={phase !== "choose"}>
         {q.question.options.map((o, i) => (
           <button key={i} onClick={() => pick(i)} disabled={chosen != null}
-            className="w-full text-left px-4 py-4 [@media(max-height:640px)]:py-3 rounded-2xl text-[15px] [@media(max-height:640px)]:text-sm leading-snug transition active:scale-[0.98]"
+            className={`w-full text-left px-4 py-4 [@media(max-height:640px)]:py-3 rounded-2xl text-[15px] [@media(max-height:640px)]:text-sm leading-snug transition active:scale-[0.98] ${phase === "choose" ? "lts-rise" : ""}`}
             style={{
+              animationDelay: `${i * 70}ms`,
               background: chosen === i ? "rgba(255,96,22,0.18)" : C.panel,
               border: `1.5px solid ${chosen === i ? C.sunset : C.line}`,
               opacity: chosen != null && chosen !== i ? 0.35 : 1,
@@ -299,7 +339,7 @@ function Result({ r, onNext }: { r: AnswerView; onNext: () => void }) {
     }>
       {hit && <div className="fixed inset-0 pointer-events-none lts-flash" style={{ background: C.blood }} />}
       {fatal ? (
-        <div className="lts-fade">
+        <div className="lts-rise" style={{ animationDelay: ".5s" }}>
           <Skull size={40} style={{ color: C.blood }} />
           <h2 className="mt-5 text-4xl font-bold">You died.</h2>
         </div>
@@ -309,7 +349,7 @@ function Result({ r, onNext }: { r: AnswerView; onNext: () => void }) {
         </p>
       )}
       {/* The end screen (which repeats a death line) follows on the squad screen. */}
-      {r.line && <p className="mt-4 text-xl leading-relaxed lts-fade">{r.line}</p>}
+      {r.line && <p className="mt-4 text-xl leading-relaxed lts-rise" style={{ animationDelay: fatal ? "1.1s" : ".15s", textShadow: "0 2px 18px rgba(0,0,0,.8)" }}>{r.line}</p>}
     </Story>
   );
 }
@@ -323,7 +363,7 @@ function BiteScene({ b, onChoose }: { b: Bite; onChoose: (c: "CONFESSED" | "HIDD
       </Btn>
     ))}>
       <p className="text-xs uppercase tracking-[0.3em]" style={{ color: C.blood }}>Chapter 6 · {b.chapterTitle}</p>
-      <p className="mt-5 text-xl leading-relaxed lts-fade">{b.scene}</p>
+      <p className="mt-5 text-xl leading-relaxed lts-rise">{b.scene}</p>
       <p className="mt-4 text-xs" style={{ color: C.faint }}>Only you can see this. Take your time.</p>
     </Story>
   );

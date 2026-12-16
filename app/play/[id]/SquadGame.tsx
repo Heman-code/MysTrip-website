@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { playApi, ApiError, type SquadView, type TurnView } from "@/lib/game/client/api";
-import { GameScreen, Hearts, Notice, Spinner } from "../ui";
+import { GameScreen, Hearts, Notice, SceneArt, SceneMood, Spinner } from "../ui";
+import { artFor } from "../scene/Scene";
 import Lobby from "./Lobby";
 import Game from "./Game";
 import AfterRun from "./AfterRun";
@@ -74,6 +75,12 @@ export default function SquadGame({ id }: { id: string }) {
 
   return (
     <GameScreen top={hearts != null && squad?.status === "playing" && !ended ? <Hearts n={hearts} /> : null}>
+      {/* The location is a surprise until the squad starts: until then, the night road. */}
+      <SceneArt art={squad && squad.status !== "forming" ? artFor(squad.location) : "road"} />
+      {squad?.status === "revealed" ? <SceneMood phase="reveal" />
+        : squad?.status === "council" ? <SceneMood phase="council" fire={squad.members.length} />
+        : (ended || squad?.status === "expired" || squad?.me.finished) ? <SceneMood phase="dawn" />
+        : squad?.status !== "playing" ? <SceneMood phase="night" /> : null}
       {body}
     </GameScreen>
   );
