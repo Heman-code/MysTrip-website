@@ -252,14 +252,16 @@ async function main() {
     const { neon } = await import("@neondatabase/serverless");
     const sql = neon(process.env.GAME_DB_URL!);
     const ids = (await sql.query("select id from users where email like $1", [`e2e-${tag}-%@e2e.invalid`])).map((r) => r.id);
-    if (ids.length) {
+    // E2E_KEEP=1 leaves the accounts and squad on the test branch (e.g. to look at the admin pages); delete them after.
+    if (process.env.E2E_KEEP === "1") console.log(`kept ${ids.length} test accounts: emails e2e-${tag}-*@e2e.invalid`);
+    else if (ids.length) {
       await sql.query("delete from game_squads where creator_id = any($1)", [ids]);
       await sql.query("delete from game_members where user_id = any($1)", [ids]);
       await sql.query("delete from coupons where user_id = any($1)", [ids]);
       await sql.query("delete from users where id = any($1)", [ids]);
     }
     console.log(results.join("\n"));
-    console.log(`cleaned up ${ids.length} test accounts`);
+    if (process.env.E2E_KEEP !== "1") console.log(`cleaned up ${ids.length} test accounts`);
   }
 }
 

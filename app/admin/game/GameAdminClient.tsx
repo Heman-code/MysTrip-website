@@ -5,7 +5,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, Download, Dice5, RefreshCw, ShieldCheck, Ticket, X } from "lucide-react";
+import type { SquadStory, Tone } from "@/lib/game/admin/story";
+import { ArrowLeft, Check, ChevronDown, Copy, Download, Dice5, RefreshCw, ShieldCheck, Ticket, X } from "lucide-react";
 
 const DISPLAY = { fontFamily: "'Clash Display', sans-serif" };
 const tabs = ["Overview", "Squads", "Share claims", "Draw"] as const;
@@ -24,7 +25,7 @@ type Stats = {
   sharesPending: number; sharesVerified: number; coupons: number; couponsUsed: number;
   squads: Record<string, number>; titles: { title: string; n: number }[]; contestClosesAt: number;
 };
-type Squad = { id: string; code: string; name: string; status: string; location: string; title: string | null; members: number; finished: number; createdAt: string; revealedAt: string | null };
+type Squad = { id: string; code: string; name: string; status: string; location: string; title: string | null; members: number; finished: number; players: string[]; createdAt: string; revealedAt: string | null };
 type Claim = { memberId: string; handle: string; player: string; squad: string; code: string; claimedAt: string; verifiedAt: string | null; verifiedBy: string | null };
 type Chit = { userId: string; name: string; status?: string };
 type DrawResult = { squadId: string; squadName: string; squadCode: string; chits: Chit[]; seed: string; label: string; pool: { id: string; entries: number }[]; totalEntries: number };
@@ -56,7 +57,7 @@ export default function GameAdminClient({ superAdmin }: { superAdmin: boolean })
             </span>
             <h1 className="text-2xl font-bold text-white" style={DISPLAY}>Last Trip Standing</h1>
           </div>
-          <div className="flex gap-1 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="flex gap-1 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
             {tabs.map((t, i) => (
               <button key={t} onClick={() => setTab(i)}
                 className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold flex-shrink-0 whitespace-nowrap"
@@ -169,54 +170,124 @@ function Overview() {
 
 function Squads() {
   const [status, setStatus] = useState("");
-  const [code, setCode] = useState("");
+  const [q, setQ] = useState("");
   const [rows, setRows] = useState<Squad[] | null>(null);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
   const load = useCallback(() => {
-    const q = new URLSearchParams();
-    if (status) q.set("status", status);
-    if (code.trim()) q.set("code", code.trim());
-    api<Squad[]>(`/squads?${q}`).then(setRows, (e) => setError(e.message));
-  }, [status, code]);
-  useEffect(() => { load(); }, [load]);
+    const p = new URLSearchParams();
+    if (status) p.set("status", status);
+    if (q.trim()) p.set("q", q.trim());
+    api<Squad[]>(`/squads?${p}`).then((r) => { setRows(r); setError(""); }, (e) => setError(e.message));
+  }, [status, q]);
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
 
   return (
     <Card>
-      <div className="flex flex-wrap gap-2 mb-4">
+      <input value={q} onChange={(e) => setQ(e.target.value.slice(0, 40))} placeholder="Search a player, squad name or code"
+        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm mb-3" />
+      <div className="flex gap-2 mb-4 overflow-x-auto scrollbar-none -mx-1 px-1">
         {["", "forming", "playing", "council", "revealed", "expired"].map((s) => (
-          <button key={s} onClick={() => setStatus(s)} className="px-3 py-1.5 rounded-full text-xs font-semibold border"
+          <button key={s} onClick={() => setStatus(s)} className="px-3 py-1.5 rounded-full text-xs font-semibold border flex-shrink-0"
             style={s === status ? { background: "#0B1210", color: "#fff", borderColor: "#0B1210" } : { borderColor: "#e5e7eb", color: "#4b5563" }}>
             {s || "All"}
           </button>
         ))}
-        <input value={code} onChange={(e) => setCode(e.target.value.slice(0, 6))} placeholder="Squad code"
-          className="ml-auto px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-mono uppercase w-32" />
       </div>
       <Err msg={error} />
       {!rows ? <p className="text-sm text-gray-400">Loading…</p> : rows.length === 0 ? <p className="text-sm text-gray-400">No squads.</p> : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs text-gray-400 uppercase tracking-wider">
-              <th className="py-2 pr-4">Code</th><th className="pr-4">Name</th><th className="pr-4">Status</th><th className="pr-4">Players</th><th className="pr-4">Title</th><th className="pr-4">Place</th><th>Created</th>
-            </tr></thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-gray-100">
-                  <td className="py-2.5 pr-4 font-mono">{r.code}</td>
-                  <td className="pr-4">{r.name}</td>
-                  <td className="pr-4">{r.status}</td>
-                  <td className="pr-4">{r.finished}/{r.members} finished</td>
-                  <td className="pr-4">{r.title ?? "–"}</td>
-                  <td className="pr-4">{r.location}</td>
-                  <td className="text-gray-500">{when(r.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 200 && <p className="text-xs text-gray-400 mt-3">Showing the latest 200. Filter by status or code to find others.</p>}
+        <div className="divide-y divide-gray-100">
+          {rows.map((r) => (
+            <div key={r.id}>
+              <button onClick={() => setOpen(open === r.id ? null : r.id)} className="w-full text-left py-3 flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-gray-900 text-sm">{r.name}</span>
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{r.code}</span>
+                    <StatusChip status={r.status} />
+                  </div>
+                  <p className="text-sm text-gray-600 mt-1 truncate">{r.players.length ? r.players.join(", ") : "No players"}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {r.finished}/{r.members} finished{r.title ? ` · ${r.title}` : ""} · <span className="capitalize">{r.location.replace(/-/g, " ")}</span> · {when(r.createdAt)}
+                  </p>
+                </div>
+                <ChevronDown size={18} className={`text-gray-400 mt-1 flex-shrink-0 transition-transform ${open === r.id ? "rotate-180" : ""}`} />
+              </button>
+              {open === r.id && <SquadStoryView id={r.id} />}
+            </div>
+          ))}
+          {rows.length === 200 && <p className="text-xs text-gray-400 pt-3">Showing the latest 200. Search or filter to find others.</p>}
         </div>
       )}
     </Card>
+  );
+}
+
+const STATUS_COLORS: Record<string, [string, string]> = {
+  forming: ["#EEF2FF", "#4338CA"], playing: ["#FFF7ED", "#C2410C"], council: ["#FEF3C7", "#92400E"],
+  revealed: ["#ECFDF5", "#047857"], expired: ["#F3F4F6", "#6B7280"],
+};
+function StatusChip({ status }: { status: string }) {
+  const [bg, fg] = STATUS_COLORS[status] ?? STATUS_COLORS.expired;
+  return <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ background: bg, color: fg }}>{status}</span>;
+}
+
+const TONES: Record<Tone, string> = { good: "#047857", bad: "#B91C1C", warn: "#B45309", plain: "#4B5563" };
+
+function SquadStoryView({ id }: { id: string }) {
+  const [s, setS] = useState<SquadStory | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { api<SquadStory>(`/squads/${id}`).then(setS, (e) => setError(e.message)); }, [id]);
+  if (error) return <div className="pb-4"><Err msg={error} /></div>;
+  if (!s) return <p className="text-sm text-gray-400 pb-4">Loading…</p>;
+  return (
+    <div className="pb-4">
+      {s.headline.length > 0 && (
+        <div className="rounded-xl p-3.5 mb-3 text-sm leading-relaxed" style={{ background: "#0B1210", color: "rgba(255,255,255,0.85)" }}>
+          {s.title && <p className="font-bold mb-1" style={{ color: "#FFB001" }}>{s.title}</p>}
+          {s.headline.map((h) => <p key={h}>{h}</p>)}
+        </div>
+      )}
+      {s.status !== "revealed" && s.members.some((m) => m.bite) && (
+        <p className="text-xs text-amber-700 mb-2">Not revealed yet: keep the bite secret from the squad.</p>
+      )}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {s.members.map((m) => (
+          <div key={m.memberId} className="rounded-xl border border-gray-100 p-3.5 bg-gray-50/60">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-bold text-gray-900 text-sm">
+                {m.name}{m.isCreator && <span className="ml-1.5 text-[10px] font-semibold text-gray-400 uppercase">creator</span>}
+              </p>
+              <span className="text-xs" style={{ color: m.alive ? "#DC2626" : "#9CA3AF" }} title={`${m.hearts} hearts`}>
+                {m.alive ? "♥".repeat(Math.max(0, m.hearts)) || "♡" : "✕ dead"}
+              </span>
+            </div>
+            <p className="text-xs text-gray-400">{m.fullName} · {m.progress}</p>
+            <p className="text-sm font-semibold mt-2" style={{ color: TONES[m.fate.tone] }}>{m.fate.text}</p>
+            {m.death && <p className="text-xs text-gray-500 mt-1 italic">{m.death}</p>}
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {m.vote && <Tag>{m.vote}</Tag>}
+              {m.vial && <Tag>Had a vial</Tag>}
+              {m.inDraw != null && <Tag strong={m.inDraw}>{m.inDraw ? "In the draw" : "Out of the draw"}</Tag>}
+              {m.badges.map((b) => <Tag key={b}>{b}</Tag>)}
+              {m.instagram && <Tag>{m.instagram}</Tag>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-gray-400 mt-2">
+        {s.location} · created {when(s.createdAt)}{s.lockedAt ? ` · started ${when(s.lockedAt)}` : ""}{s.revealedAt ? ` · revealed ${when(s.revealedAt)}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function Tag({ children, strong }: { children: React.ReactNode; strong?: boolean }) {
+  return (
+    <span className="text-[11px] px-2 py-0.5 rounded-full border"
+      style={strong ? { background: "#ECFDF5", borderColor: "#A7F3D0", color: "#047857" } : { background: "#fff", borderColor: "#E5E7EB", color: "#4B5563" }}>
+      {children}
+    </span>
   );
 }
 

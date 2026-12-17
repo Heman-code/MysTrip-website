@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq, ne } from "drizzle-orm";
-import { auth } from "@/auth";
+import { readSession } from "@/lib/auth/fast-session";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { withDbRetry } from "@/lib/db/withRetry";
@@ -40,11 +40,11 @@ function shape(u: { fullName: string; email: string; whatsapp: string | null; co
   };
 }
 
-export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) return NextResponse.json({ error: "Please log in." }, { status: 401, headers: noStore });
+export async function GET(req: NextRequest) {
+  const session = await readSession(req.cookies);
+  if (!session?.id) return NextResponse.json({ error: "Please log in." }, { status: 401, headers: noStore });
   try {
-    const [u] = await withDbRetry(() => db.select(PROFILE_COLS).from(users).where(eq(users.id, session.user!.id!)).limit(1));
+    const [u] = await withDbRetry(() => db.select(PROFILE_COLS).from(users).where(eq(users.id, session.id)).limit(1));
     if (!u) return NextResponse.json({ error: "Please log in." }, { status: 401, headers: noStore });
     return NextResponse.json(shape(u), { headers: noStore });
   } catch {
@@ -53,8 +53,8 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
-  const session = await auth();
-  const userId = session?.user?.id;
+  const session = await readSession(req.cookies);
+  const userId = session?.id;
   if (!userId) return NextResponse.json({ error: "Please log in." }, { status: 401, headers: noStore });
   if (!sameSite(req)) return NextResponse.json({ error: "Forbidden." }, { status: 403, headers: noStore });
 

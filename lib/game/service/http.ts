@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import { auth } from "@/auth";
+import { readSession } from "@/lib/auth/fast-session";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { isProfileComplete } from "@/lib/game/profile";
@@ -87,8 +87,8 @@ export function gameRoute(limit: Limit, handler: (ctx: Ctx) => Promise<unknown>)
         { status: 503, headers: { ...NO_STORE, "Retry-After": "30" } },
       );
     }
-    const session = await auth();
-    const userId = session?.user?.id;
+    const session = await readSession(req.cookies);
+    const userId = session?.id;
     if (!userId) return json({ error: "Please log in to play.", code: "unauthorized" }, 401);
 
     // Same-site only. (Session cookies are SameSite=Lax too; this is the second lock.)

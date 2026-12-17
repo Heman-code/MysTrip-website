@@ -18,7 +18,9 @@ function AnalyticsUserBinding() {
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>
+    // No re-check every time the tab regains focus: on phones that's every
+    // switch back from WhatsApp, and each check costs server CPU.
+    <SessionProvider refetchOnWindowFocus={false}>
       <AnalyticsUserBinding />
       {children}
     </SessionProvider>

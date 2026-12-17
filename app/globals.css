@@ -69,8 +69,8 @@ h1, h2, h3, h4, h5, h6 {
 ::-webkit-scrollbar-track { background: var(--soft-sand); }
 ::-webkit-scrollbar-thumb { background: var(--sunset); border-radius: 3px; }
 
-.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar, .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar, .scrollbar-none::-webkit-scrollbar { display: none; }
 
 /* Last Trip Standing (app/play) */
 @keyframes lts-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { auth } from "@/auth";
+import { cookies } from "next/headers";
+import { readSession } from "@/lib/auth/fast-session";
 import { OPENING, RULES } from "@/lib/game/content/story";
 import PlayLanding from "./PlayLanding";
 import PlayHub from "./PlayHub";
@@ -32,9 +33,9 @@ const teaser = OPENING.screens.slice(0, 2).map((s) => s.replace(/\{(\w+)\}/g, (_
 const JOIN_RE = /^[A-Za-z0-9]{6}$/;
 
 export default async function PlayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [session, sp] = await Promise.all([auth(), searchParams]);
+  const [session, sp] = await Promise.all([cookies().then(readSession), searchParams]);
   const join = typeof sp.join === "string" && JOIN_RE.test(sp.join) ? sp.join.toUpperCase() : null;
-  if (!session?.user?.id) {
+  if (!session) {
     return <PlayLanding screens={teaser} join={join} startsAt={Date.parse(RULES.startsAt)} closesAt={Date.parse(RULES.closesAt)} />;
   }
   return <PlayHub join={join} />;

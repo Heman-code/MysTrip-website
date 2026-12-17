@@ -18,6 +18,7 @@ import { GameError } from "../service/errors";
 import { MUJ_COLLEGE } from "../profile";
 import { FINISHER, FINISHER_SOURCE, PRIZES, couponCode, prizeSource, type CouponSpec } from "../prizes";
 import { couponLabel } from "../../coupon-label";
+import { squadStory, type SquadStory, type StoryMemberRow, type StorySquadRow } from "./story";
 import { buildEntries, candidates, drawLabel, newSeed, pickSquad, type Candidate, type Chit, type SquadEntry } from "./draw";
 
 export type Rank = 1 | 2 | 3;
@@ -91,19 +92,45 @@ export class AdminService {
     };
   }
 
-  async squads(filter: { status?: string; code?: string } = {}) {
+  /** Latest 200 squads with their players' names. `q` matches a squad code, a squad name or a player's name. */
+  async squads(filter: { status?: string; code?: string; q?: string } = {}) {
     const status = ["forming", "playing", "council", "revealed", "expired"].includes(filter.status ?? "") ? filter.status! : null;
     const code = filter.code ? filter.code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) : null;
+    const q = (filter.q ?? "").trim().slice(0, 40);
+    const like = q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
     return this.sql.query<{
       id: string; code: string; name: string; status: string; location: string; title: string | null;
-      members: number; finished: number; createdAt: string; revealedAt: string | null;
+      members: number; finished: number; players: string[]; createdAt: string; revealedAt: string | null;
     }>(
       `SELECT s.id, s.code, s.name, s.status, s.location_id AS location, s.result->>'title' AS title,
               count(m.id)::int AS members, count(m.finished_at)::int AS finished,
+              coalesce(array_agg(m.display_name ORDER BY m.joined_at) FILTER (WHERE m.id IS NOT NULL), '{}') AS players,
               s.created_at AS "createdAt", s.revealed_at AS "revealedAt"
          FROM game_squads s LEFT JOIN game_members m ON m.squad_id = s.id
         WHERE ($1::text IS NULL OR s.status = $1) AND ($2::text IS NULL OR s.code = $2)
-        GROUP BY s.id ORDER BY s.created_at DESC LIMIT 200`, [status, code]);
+          AND ($3::text IS NULL OR s.code ILIKE $3 OR s.name ILIKE $3 OR EXISTS (
+                SELECT 1 FROM game_members mm JOIN users uu ON uu.id = mm.user_id
+                 WHERE mm.squad_id = s.id AND (mm.display_name ILIKE $3 OR uu.full_name ILIKE $3)))
+        GROUP BY s.id ORDER BY s.created_at DESC LIMIT 200`, [status, code, like]);
+  }
+
+  /** One squad, player by player: who died, who was bitten, who lied, who voted for whom. */
+  async squadStory(id: unknown): Promise<SquadStory> {
+    if (typeof id !== "string" || !UUID.test(id)) throw new GameError("not_found", "No such squad.");
+    const [squads, members] = await Promise.all([
+      this.sql.query<StorySquadRow>(
+        `SELECT id, code, name, status, location_id AS "locationId", creator_id AS "creatorId", result,
+                created_at AS "createdAt", locked_at AS "lockedAt", revealed_at AS "revealedAt"
+           FROM game_squads WHERE id = $1`, [id]),
+      this.sql.query<StoryMemberRow>(
+        `SELECT m.id, m.user_id AS "userId", m.display_name AS "displayName", u.full_name AS "fullName", m.state,
+                m.finished_at AS "finishedAt", m.started_at AS "startedAt", m.vote, m.duo_choice AS "duoChoice",
+                m.share_handle AS "shareHandle", (m.share_verified_at IS NOT NULL) AS "shareVerified"
+           FROM game_members m JOIN users u ON u.id = m.user_id
+          WHERE m.squad_id = $1 ORDER BY m.joined_at`, [id]),
+    ]);
+    if (!squads[0]) throw new GameError("not_found", "No such squad.");
+    return squadStory(squads[0], members);
   }
 
   // ── Instagram share claims ───────────────────────────────────────────────

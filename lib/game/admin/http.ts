@@ -4,7 +4,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
-import { auth } from "@/auth";
+import { readSession } from "@/lib/auth/fast-session";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { isAdminRole, isSuperAdminRole } from "@/lib/admin-auth";
@@ -34,8 +34,8 @@ export function contestClosesAt(): number {
 
 export function adminRoute(handler: (ctx: AdminCtx) => Promise<unknown>) {
   return async (req: NextRequest): Promise<Response> => {
-    const session = await auth();
-    const userId = session?.user?.id;
+    const session = await readSession(req.cookies);
+    const userId = session?.id;
     if (!userId) return json({ error: "Not found" }, 404);
     const [me] = await db.select({ role: users.role, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
     if (!me || !isAdminRole(me.role)) return json({ error: "Not found" }, 404);

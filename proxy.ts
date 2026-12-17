@@ -1,5 +1,5 @@
-import { auth } from "@/auth";
-import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { readSession } from "@/lib/auth/fast-session";
+import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { referralClicks } from "@/lib/db/schema";
 import { REFERRAL_COOKIE, getActiveAmbassadorByCode } from "@/lib/referral";
@@ -7,8 +7,12 @@ import { isAdminRole } from "@/lib/admin-auth";
 
 const REFERRAL_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
-const withAuth = auth(async (req) => {
-  const isLoggedIn = !!req.auth;
+// Reads the session with the cached fast reader (lib/auth/fast-session.ts), not
+// NextAuth's auth() wrapper: same answer, a fraction of the CPU. The cookie's
+// daily refresh happens in /api/auth/session, which every page load calls.
+async function withAuth(req: NextRequest) {
+  const session = await readSession(req.cookies);
+  const isLoggedIn = !!session;
   const { pathname, searchParams } = req.nextUrl;
 
   const needsLogin = pathname.startsWith("/dashboard") || pathname.startsWith("/plan") || pathname.endsWith("/register") || (pathname.startsWith("/play/") && !pathname.startsWith("/play/art/"));
@@ -21,7 +25,7 @@ const withAuth = auth(async (req) => {
   }
 
   if (pathname.startsWith("/admin")) {
-    const role = (req.auth?.user as { role?: string } | undefined)?.role;
+    const role = session?.role;
     if (!isLoggedIn || !isAdminRole(role)) {
       return NextResponse.redirect(new URL("/", req.url));
     }
@@ -48,16 +52,16 @@ const withAuth = auth(async (req) => {
       return res;
     }
   }
-});
+}
 
 // Public pages are served from the ISR cache for everyone, so an ordinary visit
 // to one shouldn't pay to decrypt a session it never reads. Only protected
 // paths and referred visits (?ref=) go through the full handler above.
-export default function proxy(req: NextRequest, event: NextFetchEvent) {
+export default function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const isPublic = pathname === "/" || (pathname.startsWith("/trips") && !pathname.endsWith("/register"));
   if (isPublic && !searchParams.has("ref")) return NextResponse.next();
-  return (withAuth as unknown as (req: NextRequest, event: NextFetchEvent) => Promise<Response | void>)(req, event);
+  return withAuth(req);
 }
 
 export const config = {
