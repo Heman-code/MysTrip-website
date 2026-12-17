@@ -43,7 +43,12 @@ export default function PlayLanding({ screens, join, closesAt }: { screens: stri
   const back = join ? `/play?join=${join}` : "/play";
   const enc = encodeURIComponent(back);
 
-  useEffect(() => { trackEvent("lts_landing_view", { invited: !!join }); }, [join]);
+  // Deferred a tick: the invite code is filled in just after the first render
+  // (see app/play/url.ts), and the view should be counted once, with it.
+  useEffect(() => {
+    const t = setTimeout(() => trackEvent("lts_landing_view", { invited: !!join }), 0);
+    return () => clearTimeout(t);
+  }, [join]);
 
   const go = (s: Stage) => {
     setStage(s);

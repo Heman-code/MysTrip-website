@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { readSession } from "@/lib/auth/fast-session";
 import { OPENING, RULES } from "@/lib/game/content/story";
-import PlayLanding from "./PlayLanding";
-import PlayHub from "./PlayHub";
-
-export const dynamic = "force-dynamic";
+import LandingFromUrl from "./LandingFromUrl";
 
 export const metadata: Metadata = {
   title: "Last Trip Standing · Win a free Udaipur trip",
@@ -30,13 +25,8 @@ export const metadata: Metadata = {
 const TEASER_VARS: Record<string, string> = { location: "Udaipur", stay: "rooftop guesthouse" };
 const teaser = OPENING.screens.slice(0, 2).map((s) => s.replace(/\{(\w+)\}/g, (_, k: string) => TEASER_VARS[k] ?? ""));
 
-const JOIN_RE = /^[A-Za-z0-9]{6}$/;
-
-export default async function PlayPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [session, sp] = await Promise.all([cookies().then(readSession), searchParams]);
-  const join = typeof sp.join === "string" && JOIN_RE.test(sp.join) ? sp.join.toUpperCase() : null;
-  if (!session) {
-    return <PlayLanding screens={teaser} join={join} startsAt={Date.parse(RULES.startsAt)} closesAt={Date.parse(RULES.closesAt)} />;
-  }
-  return <PlayHub join={join} />;
+// Pre-built. Signed-in visitors never see this page: proxy.ts rewrites
+// their /play to /play/hub. The ?join= code is read in the browser.
+export default function PlayPage() {
+  return <LandingFromUrl screens={teaser} startsAt={Date.parse(RULES.startsAt)} closesAt={Date.parse(RULES.closesAt)} />;
 }

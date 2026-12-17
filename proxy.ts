@@ -41,7 +41,7 @@ async function withAuth(req: NextRequest) {
       const tripSlug = pathname.startsWith("/trips/") ? pathname.split("/")[2] || null : null;
       await db.insert(referralClicks).values({ ambassadorId: ambassador.id, tripSlug });
 
-      const res = NextResponse.next();
+      const res = pass(req, isLoggedIn);
       res.cookies.set(REFERRAL_COOKIE, ambassador.referralCode, {
         maxAge: REFERRAL_COOKIE_MAX_AGE,
         httpOnly: false,
@@ -52,6 +52,24 @@ async function withAuth(req: NextRequest) {
       return res;
     }
   }
+  return pass(req, isLoggedIn);
+}
+
+const SQUAD_PATH = /^\/play\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The game pages are pre-built (see app/play/url.ts): rendering them per visit
+ * cost ~40 ms of CPU, four times the Workers Free budget. Signed-in /play is
+ * served from /play/hub, and every /play/<squad id> from /play/squad; the
+ * browser keeps its own URL. Everything else carries on as requested.
+ */
+function pass(req: NextRequest, isLoggedIn: boolean): NextResponse {
+  const { pathname } = req.nextUrl;
+  const to = !isLoggedIn ? null : pathname === "/play" ? "/play/hub" : SQUAD_PATH.test(pathname) ? "/play/squad" : null;
+  if (!to) return NextResponse.next();
+  const url = req.nextUrl.clone();
+  url.pathname = to;
+  return NextResponse.rewrite(url);
 }
 
 // Public pages are served from the ISR cache for everyone, so an ordinary visit
