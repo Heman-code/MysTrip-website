@@ -71,7 +71,7 @@ export default function TrekAdminClient() {
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold" style={heading}>Himalayan Trek</h1>
-              <p className="text-sm text-white/60 mt-1">{TREK.title}, 22–27 January 2027. Balance due before 17 January.</p>
+              <p className="text-sm text-white/60 mt-1">{TREK.title}, 22–28 January 2027. Balance due before 17 January.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button className={`${btn} inline-flex items-center gap-2`} style={{ background: "#FF6016" }}

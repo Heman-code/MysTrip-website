@@ -4,15 +4,15 @@ interface Stop { x: number; y: number; name: string; day: string; anchor?: "star
 const WIDE: Stop[] = [
   { x: 24, y: 262, name: "MUJ", day: "Day 1", anchor: "start" },
   { x: 170, y: 268, name: "Rishikesh", day: "Night 1" },
-  { x: 330, y: 214, name: "Karchi", day: "Nights 2, 5" },
-  { x: 470, y: 160, name: "Khullara camp", day: "Nights 3, 4" },
+  { x: 330, y: 214, name: "Karchi", day: "Nights 2, 6" },
+  { x: 470, y: 160, name: "Khullara camp", day: "Nights 3 to 5" },
   { x: 630, y: 106, name: "Kuari Pass", day: "25 Jan" },
   { x: 830, y: 48, name: "Pangarchulla", day: "26 Jan, 2 AM", summit: true },
 ];
 // Phones get just the part on foot, at a readable size.
 const NARROW: Stop[] = [
-  { x: 12, y: 252, name: "Karchi", day: "Nights 2, 5", anchor: "start", below: true },
-  { x: 112, y: 192, name: "Khullara camp", day: "Nights 3, 4", anchor: "start", below: true },
+  { x: 12, y: 252, name: "Karchi", day: "Nights 2, 6", anchor: "start", below: true },
+  { x: 112, y: 192, name: "Khullara camp", day: "Nights 3 to 5", anchor: "start", below: true },
   { x: 214, y: 126, name: "Kuari Pass", day: "25 Jan", anchor: "start", below: true },
   { x: 318, y: 50, name: "Pangarchulla", day: "26 Jan, 2 AM", anchor: "end", summit: true },
 ];

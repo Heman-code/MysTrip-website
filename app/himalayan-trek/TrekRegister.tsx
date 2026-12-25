@@ -21,9 +21,9 @@ const EMPTY: TrekForm = {
   experience: "", fitness: "", hasCondition: null, medicalNotes: "", allergies: "", gear: [], gearNotes: "", promises: [],
 };
 const STEPS: { title: string; intro: string; fields: (keyof TrekForm)[] }[] = [
-  { title: "About you", intro: "As they appear on your ID. We need these for permits, stays and emergencies.", fields: ["fullName", "whatsapp", "registrationNo", "studyYear", "branch", "dateOfBirth", "gender", "bloodGroup", "guardianName", "guardianPhone"] },
-  { title: "Health and gear", intro: "Only the MysTrip team and your trek leaders see this. Honest answers keep all 15 of you safe.", fields: ["experience", "fitness", "hasCondition", "medicalNotes", "allergies", "gear", "gearNotes"] },
-  { title: "Your promise", intro: "Read each line slowly and tick it only if it's true.", fields: ["promises"] },
+  { title: "First, who are you?", intro: "Fill these in as they appear on your ID. We need these for permits, stays and emergencies.", fields: ["fullName", "whatsapp", "registrationNo", "studyYear", "branch", "dateOfBirth", "gender", "bloodGroup", "guardianName", "guardianPhone"] },
+  { title: "Now be honest with us", intro: "Health, fitness and gear. Only the MysTrip team and your trek leaders see this, and it's how we look after all 15 of you.", fields: ["experience", "fitness", "hasCondition", "medicalNotes", "allergies", "gear", "gearNotes"] },
+  { title: "Promise us this", intro: "Read each line slowly and tick it only if it's true.", fields: ["promises"] },
 ];
 
 /** Shrinks a screenshot in the browser: a 4 MB photo becomes ~200 KB, still readable. */
@@ -73,8 +73,8 @@ export default function TrekRegister() {
   }
   if (me === "signed-out") {
     return (
-      <Panel title="Ready? Sign in to register">
-        <p className="text-white/70 mb-6 leading-relaxed">You need a MysTrip account so you can come back to this page to pay your balance and see when we&apos;ve confirmed your payment.</p>
+      <Panel title="You in, or you in?">
+        <p className="text-white/70 mb-6 leading-relaxed">Sign in to lock your spot. You&apos;ll come back to this same page to pay your balance and see when we&apos;ve confirmed your payment.</p>
         <Link href={LOGIN} className={primary} style={orange}>Sign in or create an account <ArrowRight size={16} /></Link>
       </Panel>
     );
@@ -291,12 +291,12 @@ function Status({ me, reg, onChange }: { me: MyTrek; reg: NonNullable<MyTrek["re
     );
   }
 
-  const title = m.state === "full" ? `See you at the gate, ${first}` : m.state === "part" ? `Your spot is booked, ${first}` : m.checking ? "We're checking your payment" : `Almost there, ${first}`;
+  const title = m.state === "full" ? `See you at the MUJ gate, ${first}` : m.state === "part" ? `You're going to the Himalaya, ${first}` : m.checking ? "We're checking your payment" : `One last step, ${first}`;
   const body =
-    m.state === "full" ? "You've paid in full and your place on the trek is confirmed. We leave MUJ early on 22 January. Start training, and break in those shoes."
+    m.state === "full" ? "You've paid in full and your place on the trek is confirmed. We leave early on 22 January. Until then: train, break in those shoes, and warn your family about the photos."
     : m.checking ? "We usually confirm within 24 hours. You don't need to pay this again. Come back to this page to see the update."
-    : m.state === "part" ? `Pay the remaining ${formatCurrency(m.due)} before 17 January to complete your registration.`
-    : "Your details are saved. Pay now to book your spot.";
+    : m.state === "part" ? `Your spot is booked. Pay the remaining ${formatCurrency(m.due)} before 17 January and you're all set.`
+    : "Your details are saved. Pay to book your spot, and it's really happening.";
   // Newest last; a rejected payment is only worth showing until it's been sent again.
   const shown = reg.payments.filter((p, i) => p.status !== "rejected" || !reg.payments.slice(i + 1).some((q) => q.status !== "rejected"));
 
@@ -381,7 +381,7 @@ function Pay({ options, upi, onDone }: { options: PayKind[]; upi: NonNullable<My
 
   const CHOICE: Record<"deposit" | "full", string> = {
     deposit: `Books your spot. The other ${formatCurrency(TREK.balance)} is due before 17 January.`,
-    full: "Everything done in one go.",
+    full: "One and done. Nothing left but the packing.",
   };
 
   return (

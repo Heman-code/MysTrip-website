@@ -12,18 +12,18 @@ import TrekRegister from "./TrekRegister";
 // personal loads from /api/trek after sign-in.
 export const metadata: Metadata = {
   title: "Annual Himalayan Trek: Kuari Pass + Pangarchulla Peak",
-  description: "Registration for the selected 15. 22 to 27 January 2027, from Manipal University Jaipur.",
+  description: "Registration for the selected 15. 22 to 28 January 2027, from Manipal University Jaipur.",
   robots: { index: false, follow: false },
   openGraph: {
-    title: "You're one of the 15. MysTrip Annual Himalayan Trek",
-    description: "Kuari Pass + Pangarchulla Peak, 22 to 27 January 2027. Register and book your spot.",
+    title: "You're in. 15 people, one summit, one 2 AM alarm.",
+    description: "MysTrip Annual Himalayan Trek: Kuari Pass + Pangarchulla Peak, 22 to 28 January 2027. Lock your spot.",
     url: `https://www.mystrip.in${TREK.path}`,
     images: [{ url: "/trips/hero-kedarkantha-blizzard-2.webp", width: 1920, height: 1440, alt: "A MysTrip trekker in a red jacket facing a snowstorm" }],
   },
 };
 
 const FACTS: [string, string][] = [
-  ["22–27 January", "6 days, 5 nights"],
+  ["22–28 January", "7 days, 6 nights"],
   ["About 15,000 ft", "Pangarchulla summit"],
   ["Moderate to difficult", "Winter trek, snow likely"],
   [formatCurrency(TREK.price), "Per person, from MUJ"],
@@ -32,39 +32,44 @@ const FACTS: [string, string][] = [
 const DAYS: { date: string; title: string; stats: string[]; body: string; night: string; summit?: boolean }[] = [
   {
     date: "Fri 22 Jan", title: "Jaipur to Rishikesh", stats: ["By road"],
-    body: "We leave Manipal University Jaipur early in the morning and reach Rishikesh by night. Eat well, sleep early.",
+    body: "We leave Manipal University Jaipur early in the morning, half asleep, with one person already fighting for the aux. By night we're in Rishikesh. Eat well, sleep early.",
     night: "Rishikesh",
   },
   {
     date: "Sat 23 Jan", title: "Rishikesh to Karchi village", stats: ["255 km drive", "About 11 hours"],
-    body: "Another early start, up into the Garhwal Himalaya. At Karchi we take a slow walk around the village so our bodies start getting used to the height.",
+    body: "Another early start, and the hills turn into actual mountains. At Karchi we take a slow walk around the village so our bodies get used to the height. Phones down, chai up.",
     night: "homestay in Karchi",
   },
   {
     date: "Sun 24 Jan", title: "Karchi to Khullara base camp", stats: ["5–6 km", "5–6 hours"],
-    body: "The trek begins. We climb through pine, golden oak and hazelnut forest and open meadows, with a packed lunch on the trail. Look out for Dronagiri (7,066 m), Hathi–Ghodi and Kamet.",
+    body: "Boots on. We climb through pine, golden oak and hazelnut forest and open meadows, with a packed lunch on the trail. Look out for Dronagiri (7,066 m), Hathi–Ghodi and Kamet.",
     night: "tents at Khullara",
   },
   {
     date: "Mon 25 Jan", title: "Kuari Pass and back", stats: ["7 km round trip", "12,516 ft"],
-    body: "Early morning push to Kuari Pass on the old Curzon Trail, then back to Khullara for lunch. The rest of the day is for resting: the alarm goes off at 1 AM.",
+    body: "An early push to Kuari Pass on the old Curzon Trail, then back to Khullara for lunch. After that, your only job is to rest, because the alarm goes off at 1 AM. Yes, AM.",
     night: "tents at Khullara",
   },
   {
-    date: "Tue 26 Jan", title: "Summit day: Pangarchulla Peak", stats: ["2 AM start", "13 km round trip", "7–8 hours"], summit: true,
-    body: "Republic Day, on top of a Himalayan peak. We climb by headlamp towards a 360° view of the Greater Himalaya, return to Khullara, then walk 5–6 km down to Karchi. It's the longest and hardest day of the trip.",
+    date: "Tue 26 Jan", title: "Summit day: Pangarchulla Peak", stats: ["2 AM start", "About 13 km round trip", "7–8 hours"], summit: true,
+    body: "This is the one you'll be telling people about. Republic Day, headlamps on, climbing in the dark towards a 360° view of the Greater Himalaya, then come back down to Khullara for lunch and a very well-earned rest. It's the hardest day of the trip, and we won't pretend otherwise.",
+    night: "tents at Khullara",
+  },
+  {
+    date: "Wed 27 Jan", title: "Khullara back to Karchi", stats: ["5–6 km", "5–6 hours"],
+    body: "One last walk through the meadows and pine forest, downhill this time. Then a real roof, warm food and an evening of retelling the summit story.",
     night: "homestay in Karchi",
   },
   {
-    date: "Wed 27 Jan", title: "Karchi to Jaipur", stats: ["Full day on the road"],
-    body: "We drive back to Manipal University Jaipur. Mountain roads decide the timing, so expect a very late arrival and keep the morning of 28 January free.",
-    night: "home",
+    date: "Thu 28 Jan", title: "Karchi to Jaipur", stats: ["About 20 hours by road"],
+    body: "The long drive home to Manipal University Jaipur, with sore legs and a group chat that won't shut up. We leave Karchi early and should reach campus in the early hours of Friday 29 January, depending on the roads. Keep that morning free.",
+    night: "on the road",
   },
 ];
 
 const INCLUDED = [
   "Travel from MUJ to Karchi and back, as a group",
-  "All 5 nights: Rishikesh, homestay in Karchi, tents at Khullara",
+  "All 6 nights: 1 in Rishikesh, 2 at a homestay in Karchi, 3 in tents at Khullara",
   "Four vegetarian meals a day on the trek: breakfast, lunch, snacks and dinner",
   "Local trek guide and trek leader",
   "Trekking and forest permits",
@@ -127,16 +132,16 @@ export default function HimalayanTrekPage() {
         <div className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-32 pb-12 sm:pb-16">
           <p className="text-sm font-semibold mb-4" style={{ color: "#FFB001" }}>MysTrip Annual Himalayan Trek 2027</p>
           <h1 className="text-5xl sm:text-7xl font-bold leading-[0.98]" style={{ letterSpacing: "-0.03em" }}>
-            15 of you.<br />One summit.
+            15 strangers.<br />One summit.
           </h1>
           <p className="mt-5 text-base sm:text-lg text-white/80 max-w-xl leading-relaxed">
-            You&apos;ve been selected. Kuari Pass first, then a 2 AM push to the top of Pangarchulla Peak on Republic Day.
+            Okay, we found your people. You&apos;re one of the 15 going up Kuari Pass, then Pangarchulla Peak at 2 AM on Republic Day. We did the planning. You do the showing up.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#register" className="inline-flex items-center gap-2 px-7 py-4 rounded-full font-bold text-sm transition-opacity hover:opacity-90" style={{ background: "#FF6016" }}>
-              Register and book your spot <ArrowDown size={16} />
+              I&apos;m in, lock my spot <ArrowDown size={16} />
             </a>
-            <a href="#route" className="inline-flex items-center px-7 py-4 rounded-full font-semibold text-sm border border-white/30 hover:bg-white/10 transition-colors">See the route</a>
+            <a href="#route" className="inline-flex items-center px-7 py-4 rounded-full font-semibold text-sm border border-white/30 hover:bg-white/10 transition-colors">Show me the plan</a>
           </div>
           <dl className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-white/15">
             {FACTS.map(([big, small]) => (
@@ -151,10 +156,10 @@ export default function HimalayanTrekPage() {
 
       {/* About + route */}
       <section id="route" className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-16">
-        <h2 className={`${h2} max-w-2xl`}>Six days, from the MUJ gate to 15,000 feet.</h2>
+        <h2 className={`${h2} max-w-2xl`}>You start at the MUJ gate. You end up at 15,000 feet.</h2>
         <p className="mt-4 text-white/70 max-w-2xl leading-relaxed">
           Pangarchulla stands above Joshimath in Chamoli, Uttarakhand, in Nanda Devi country. The trail climbs from a small village through oak forest and snow meadows
-          to Kuari Pass, then up a steep, rocky ridge to the peak. It&apos;s hard, it&apos;s cold, and the view from the top is why people keep going back.
+          to Kuari Pass, then up a steep, rocky ridge to the peak. It&apos;s hard. It&apos;s cold. Your legs will have opinions. And if the weather&apos;s kind, you&apos;ll watch the sun come up over the Himalaya with 14 people who get it.
         </p>
         <Route />
         <ol className="mt-4 sm:mt-8">
@@ -177,9 +182,9 @@ export default function HimalayanTrekPage() {
       </section>
 
       {/* Included */}
-      <section style={{ background: "#FFF8F1" }} className="text-gray-900">
+      <section style={{ background: "#FFEFDD" }} className="text-gray-900">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
-          <h2 className={h2}>What {formatCurrency(TREK.price)} covers</h2>
+          <h2 className={h2}>What your {formatCurrency(TREK.price)} gets you</h2>
           <div className="mt-8 grid md:grid-cols-2 gap-10">
             <div>
               <h3 className="font-bold mb-4" style={{ color: "#01574A" }}>Included</h3>
@@ -191,13 +196,13 @@ export default function HimalayanTrekPage() {
             </div>
           </div>
           <div className="mt-10 rounded-2xl p-6 sm:p-8 text-white" style={{ background: "#01574A" }}>
-            <h3 className="text-xl font-bold">Need to rent gear?</h3>
+            <h3 className="text-xl font-bold">No gear? No stress.</h3>
             <p className="mt-2 text-white/85 leading-relaxed max-w-2xl">
-              Rent it on the spot, or tick what you need in the form below and we&apos;ll arrange it for you. Either way, you pay the rent separately.
+              Rent it on the spot, or tick what you need in the form below and we&apos;ll arrange it. Either way, the rent is separate from the trek cost.
             </p>
           </div>
 
-          <h2 className={`${h2} mt-16`}>What to pack</h2>
+          <h2 className={`${h2} mt-16`}>What goes in the bag</h2>
           <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             {PACK.map(([title, items]) => (
               <div key={title}>
@@ -211,9 +216,9 @@ export default function HimalayanTrekPage() {
 
       {/* Terms */}
       <section id="terms" className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-16">
-        <h2 className={h2}>Read this before you say yes</h2>
+        <h2 className={h2}>Okay, serious bit. Read this one properly.</h2>
         <p className="mt-4 text-white/70 max-w-2xl leading-relaxed">
-          These terms are for this trek, on top of <Link href="/terms" className="underline underline-offset-4 hover:text-white">MysTrip&apos;s Terms</Link>.
+          We&apos;re fun, but the mountain isn&apos;t playing. These terms are for this trek, on top of <Link href="/terms" className="underline underline-offset-4 hover:text-white">MysTrip&apos;s Terms</Link>.
         </p>
         <div className="mt-6">
           {TERMS.map(([title, items]) => (
