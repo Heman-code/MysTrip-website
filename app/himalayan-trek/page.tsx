@@ -1,0 +1,239 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowDown, Check, X } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import { TREK, WHATSAPP_URL } from "@/lib/trek/trek";
+import Route from "./Route";
+import TrekRegister from "./TrekRegister";
+
+// Link-only: shared with the 15 selected trekkers, so it's kept out of search,
+// the sitemap and the navigation. The page itself is pre-built; everything
+// personal loads from /api/trek after sign-in.
+export const metadata: Metadata = {
+  title: "Annual Himalayan Trek: Kuari Pass + Pangarchulla Peak",
+  description: "Registration for the selected 15. 22 to 27 January 2027, from Manipal University Jaipur.",
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: "You're one of the 15. MysTrip Annual Himalayan Trek",
+    description: "Kuari Pass + Pangarchulla Peak, 22 to 27 January 2027. Register and book your spot.",
+    url: `https://www.mystrip.in${TREK.path}`,
+    images: [{ url: "/trips/hero-kedarkantha-blizzard-2.webp", width: 1920, height: 1440, alt: "A MysTrip trekker in a red jacket facing a snowstorm" }],
+  },
+};
+
+const FACTS: [string, string][] = [
+  ["22–27 January", "6 days, 5 nights"],
+  ["About 15,000 ft", "Pangarchulla summit"],
+  ["Moderate to difficult", "Winter trek, snow likely"],
+  [formatCurrency(TREK.price), "Per person, from MUJ"],
+];
+
+const DAYS: { date: string; title: string; stats: string[]; body: string; night: string; summit?: boolean }[] = [
+  {
+    date: "Fri 22 Jan", title: "Jaipur to Rishikesh", stats: ["By road"],
+    body: "We leave Manipal University Jaipur early in the morning and reach Rishikesh by night. Eat well, sleep early.",
+    night: "Rishikesh",
+  },
+  {
+    date: "Sat 23 Jan", title: "Rishikesh to Karchi village", stats: ["255 km drive", "About 11 hours"],
+    body: "Another early start, up into the Garhwal Himalaya. At Karchi we take a slow walk around the village so our bodies start getting used to the height.",
+    night: "homestay in Karchi",
+  },
+  {
+    date: "Sun 24 Jan", title: "Karchi to Khullara base camp", stats: ["5–6 km", "5–6 hours"],
+    body: "The trek begins. We climb through pine, golden oak and hazelnut forest and open meadows, with a packed lunch on the trail. Look out for Dronagiri (7,066 m), Hathi–Ghodi and Kamet.",
+    night: "tents at Khullara",
+  },
+  {
+    date: "Mon 25 Jan", title: "Kuari Pass and back", stats: ["7 km round trip", "12,516 ft"],
+    body: "Early morning push to Kuari Pass on the old Curzon Trail, then back to Khullara for lunch. The rest of the day is for resting: the alarm goes off at 1 AM.",
+    night: "tents at Khullara",
+  },
+  {
+    date: "Tue 26 Jan", title: "Summit day: Pangarchulla Peak", stats: ["2 AM start", "13 km round trip", "7–8 hours"], summit: true,
+    body: "Republic Day, on top of a Himalayan peak. We climb by headlamp towards a 360° view of the Greater Himalaya, return to Khullara, then walk 5–6 km down to Karchi. It's the longest and hardest day of the trip.",
+    night: "homestay in Karchi",
+  },
+  {
+    date: "Wed 27 Jan", title: "Karchi to Jaipur", stats: ["Full day on the road"],
+    body: "We drive back to Manipal University Jaipur. Mountain roads decide the timing, so expect a very late arrival and keep the morning of 28 January free.",
+    night: "home",
+  },
+];
+
+const INCLUDED = [
+  "Travel from MUJ to Karchi and back, as a group",
+  "All 5 nights: Rishikesh, homestay in Karchi, tents at Khullara",
+  "Four vegetarian meals a day on the trek: breakfast, lunch, snacks and dinner",
+  "Local trek guide and trek leader",
+  "Trekking and forest permits",
+  "Microspikes and gaiters for the snow",
+];
+const NOT_INCLUDED = [
+  "Rental gear: shoes, poles, jacket, trek pants and so on",
+  "Meals during the road journeys, and anything extra you order",
+  "Room heaters at the stays (paid directly to the host)",
+  "Travel insurance, porters, tips and personal expenses",
+  "Extra costs forced by snow, landslides, roadblocks or other events outside our control, such as a 4x4 or snow-chain vehicle or an extra night",
+];
+
+const PACK: [string, string[]][] = [
+  ["Head", ["Sun cap", "Balaclava", "Fleece or woollen cap", "Sunglasses (snow glare is harsh)"]],
+  ["Upper body", ["Thermals", "Full-sleeve trek T-shirts", "Woollen sweater and fleece", "Padded jacket, windproof and waterproof", "Waterproof gloves"]],
+  ["Legs and feet", ["Thermals and trek pants", "Waterproof trekking shoes, already broken in", "Regular socks and heavy woollen socks"]],
+  ["Don't forget", ["Original government photo ID and college ID", "Your own medicines", "Headlamp or torch with spare batteries", "Water bottle, sunscreen and lip balm"]],
+];
+
+const TERMS: [string, string[]][] = [
+  ["Payment", [
+    `The trek costs ${formatCurrency(TREK.price)} per person. Discounts, coupons and referral codes don't apply.`,
+    `Pay in full, or pay ${formatCurrency(TREK.deposit)} to book your spot and the remaining ${formatCurrency(TREK.balance)} before 17 January 2027.`,
+    "Your spot is confirmed only when our team has checked your payment. If the balance isn't in on time, we may offer your spot to someone else.",
+  ]],
+  ["Cancellation", [
+    "Payments are non-refundable, because vehicles, stays, guides and permits are booked ahead in your name.",
+    "Can't make it? You can hand your spot to a friend. They'll need to be approved by us and complete this same form.",
+    "If MysTrip cancels or reschedules the trek, you get 100% back.",
+    "If we've set off and weather, health or safety means turning back or missing the summit, that isn't a cancellation and there's no refund.",
+  ]],
+  ["Health and fitness", [
+    "You must tell us about every medical condition, recent injury, allergy and medicine. Hiding one puts the whole group at risk, and we may take you off the trek without a refund.",
+    "If your health changes after registering, tell us before we leave.",
+    "The trek leader can stop you from climbing higher, or send you down, if you're unwell. The cost of an evacuation or hospital treatment is yours, so we recommend insurance that covers high-altitude trekking.",
+  ]],
+  ["On the mountain", [
+    "The trek leader's word is final on route, pace, timing and turning back. The summit depends on snow, weather and the group, and is never guaranteed.",
+    "No smoking, alcohol or drugs before, during or after any activity. Breaking this ends your trip on the spot, at your own cost.",
+    "Stay with the group. Never step away without telling a crew lead.",
+    "Zero tolerance for harassment of any kind.",
+    "Carry your waste back. Look after your own belongings, and return rented gear in the condition you got it.",
+  ]],
+  ["Risk", [
+    "High-altitude winter trekking can cause altitude sickness, frostbite, injury and, rarely, death. By registering, you accept those risks.",
+    "MysTrip and its crew aren't liable for injury, loss or damage, except where it's caused by our own negligence.",
+  ]],
+];
+
+const h2 = "text-3xl sm:text-4xl font-bold leading-tight";
+
+export default function HimalayanTrekPage() {
+  return (
+    <div style={{ background: "#0B1210" }} className="text-white">
+      {/* Hero */}
+      <section className="relative min-h-[92svh] flex items-end overflow-hidden">
+        <Image src="/trips/hero-kedarkantha-blizzard-2.webp" alt="A MysTrip trekker in a red jacket facing a snowstorm on the Kedarkantha trek" fill priority sizes="100vw" className="object-cover object-[50%_30%]" />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(to top, #0B1210 4%, rgba(11,18,16,0.78) 38%, rgba(11,18,16,0.25) 75%, rgba(11,18,16,0.55) 100%)" }} />
+        <div className="relative w-full max-w-5xl mx-auto px-4 sm:px-6 pt-32 pb-12 sm:pb-16">
+          <p className="text-sm font-semibold mb-4" style={{ color: "#FFB001" }}>MysTrip Annual Himalayan Trek 2027</p>
+          <h1 className="text-5xl sm:text-7xl font-bold leading-[0.98]" style={{ letterSpacing: "-0.03em" }}>
+            15 of you.<br />One summit.
+          </h1>
+          <p className="mt-5 text-base sm:text-lg text-white/80 max-w-xl leading-relaxed">
+            You&apos;ve been selected. Kuari Pass first, then a 2 AM push to the top of Pangarchulla Peak on Republic Day.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="#register" className="inline-flex items-center gap-2 px-7 py-4 rounded-full font-bold text-sm transition-opacity hover:opacity-90" style={{ background: "#FF6016" }}>
+              Register and book your spot <ArrowDown size={16} />
+            </a>
+            <a href="#route" className="inline-flex items-center px-7 py-4 rounded-full font-semibold text-sm border border-white/30 hover:bg-white/10 transition-colors">See the route</a>
+          </div>
+          <dl className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-5 pt-6 border-t border-white/15">
+            {FACTS.map(([big, small]) => (
+              <div key={big} className="flex flex-col-reverse justify-end">
+                <dt className="text-xs sm:text-sm text-white/60 mt-0.5">{small}</dt>
+                <dd className="text-base sm:text-lg font-bold" style={{ fontFamily: "'Clash Display', sans-serif" }}>{big}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* About + route */}
+      <section id="route" className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-16">
+        <h2 className={`${h2} max-w-2xl`}>Six days, from the MUJ gate to 15,000 feet.</h2>
+        <p className="mt-4 text-white/70 max-w-2xl leading-relaxed">
+          Pangarchulla stands above Joshimath in Chamoli, Uttarakhand, in Nanda Devi country. The trail climbs from a small village through oak forest and snow meadows
+          to Kuari Pass, then up a steep, rocky ridge to the peak. It&apos;s hard, it&apos;s cold, and the view from the top is why people keep going back.
+        </p>
+        <Route />
+        <ol className="mt-4 sm:mt-8">
+          {DAYS.map((d, i) => (
+            <li key={d.date} className="grid sm:grid-cols-[150px_1fr] gap-x-8 gap-y-2 py-7 border-t border-white/10">
+              <div className="flex sm:block items-baseline gap-3">
+                <p className="text-lg font-bold" style={{ fontFamily: "'Clash Display', sans-serif", color: d.summit ? "#FFB001" : "#FF6016" }}>Day {i + 1}</p>
+                <p className="text-sm text-white/60">{d.date}</p>
+              </div>
+              <div>
+                <h3 className="text-xl font-bold">{d.title}</h3>
+                <p className="mt-1.5 text-sm font-semibold text-white/80">{d.stats.join("  ·  ")}</p>
+                <p className="mt-2 text-white/70 leading-relaxed max-w-2xl">{d.body}</p>
+                <p className="mt-2.5 text-sm text-white/55">Night: {d.night}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="text-sm text-white/55 border-t border-white/10 pt-5">Distances and timings are approximate. The plan can change with snow, weather and road conditions.</p>
+      </section>
+
+      {/* Included */}
+      <section style={{ background: "#FFF8F1" }} className="text-gray-900">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+          <h2 className={h2}>What {formatCurrency(TREK.price)} covers</h2>
+          <div className="mt-8 grid md:grid-cols-2 gap-10">
+            <div>
+              <h3 className="font-bold mb-4" style={{ color: "#01574A" }}>Included</h3>
+              <ul className="space-y-3">{INCLUDED.map((t) => <li key={t} className="flex gap-3 text-gray-700 leading-relaxed"><Check size={18} className="mt-1 flex-shrink-0" style={{ color: "#01574A" }} />{t}</li>)}</ul>
+            </div>
+            <div>
+              <h3 className="font-bold mb-4 text-gray-600">Not included</h3>
+              <ul className="space-y-3">{NOT_INCLUDED.map((t) => <li key={t} className="flex gap-3 text-gray-700 leading-relaxed"><X size={18} className="mt-1 flex-shrink-0 text-gray-400" />{t}</li>)}</ul>
+            </div>
+          </div>
+          <div className="mt-10 rounded-2xl p-6 sm:p-8 text-white" style={{ background: "#01574A" }}>
+            <h3 className="text-xl font-bold">Need to rent gear?</h3>
+            <p className="mt-2 text-white/85 leading-relaxed max-w-2xl">
+              Rent it on the spot, or tick what you need in the form below and we&apos;ll arrange it for you. Either way, you pay the rent separately.
+            </p>
+          </div>
+
+          <h2 className={`${h2} mt-16`}>What to pack</h2>
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {PACK.map(([title, items]) => (
+              <div key={title}>
+                <h3 className="font-bold pb-3 mb-3 border-b border-gray-300">{title}</h3>
+                <ul className="space-y-2 text-sm text-gray-700 leading-relaxed">{items.map((t) => <li key={t}>{t}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Terms */}
+      <section id="terms" className="max-w-5xl mx-auto px-4 sm:px-6 py-16 sm:py-24 scroll-mt-16">
+        <h2 className={h2}>Read this before you say yes</h2>
+        <p className="mt-4 text-white/70 max-w-2xl leading-relaxed">
+          These terms are for this trek, on top of <Link href="/terms" className="underline underline-offset-4 hover:text-white">MysTrip&apos;s Terms</Link>.
+        </p>
+        <div className="mt-6">
+          {TERMS.map(([title, items]) => (
+            <div key={title} className="grid sm:grid-cols-[180px_1fr] gap-x-8 gap-y-3 py-7 border-t border-white/10">
+              <h3 className="text-lg font-bold">{title}</h3>
+              <ul className="space-y-2.5 text-white/75 leading-relaxed max-w-2xl list-disc pl-4 marker:text-[#FF6016]">{items.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Register */}
+      <section id="register" className="scroll-mt-16" style={{ background: "#101A17" }}>
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
+          <TrekRegister />
+          <p className="mt-10 text-center text-sm text-white/60">
+            Stuck, or have a question? <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4 text-white">Message us on WhatsApp</a>
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}

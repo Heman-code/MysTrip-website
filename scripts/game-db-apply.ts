@@ -1,6 +1,6 @@
-// Applies a Last Trip Standing migration to the database in GAME_DB_URL.
+// Applies a migration (Last Trip Standing 0001/0002, Himalayan trek 0003) to the database in GAME_DB_URL.
 //
-//   GAME_DB_URL=<branch url> npx tsx scripts/game-db-apply.ts [0001|0002]            # a Neon branch
+//   GAME_DB_URL=<branch url> npx tsx scripts/game-db-apply.ts [0001|0002|0003]            # a Neon branch
 //   GAME_DB_URL=<prod url>   npx tsx scripts/game-db-apply.ts 0002 --production --i-made-a-backup
 //
 // Refuses production unless both flags are given, refuses to run twice, and
@@ -22,7 +22,7 @@ if (isProduction && !(args.has("--production") && args.has("--i-made-a-backup"))
   throw new Error("GAME_DB_URL is the production database. Make a Neon backup branch first, then pass --production --i-made-a-backup.");
 }
 
-const which = args.has("0002") ? "0002" : "0001";
+const which = args.has("0003") ? "0003" : args.has("0002") ? "0002" : "0001";
 const MIGRATIONS = {
   "0001": {
     file: "0001_last_trip_standing.sql",
@@ -36,6 +36,13 @@ const MIGRATIONS = {
                    (SELECT count(*) FROM pg_indexes WHERE indexname = 'coupons_user_source_idx')::int AS indexes`,
     expect: "(expect 2 columns, 2 coupon types, 1 index)",
   },
+  "0003": {
+    file: "0003_himalayan_trek.sql",
+    applied: `SELECT to_regclass('public.trek_registrations') IS NOT NULL AS applied`,
+    check: `SELECT (SELECT count(*) FROM information_schema.tables WHERE table_name IN ('trek_registrations','trek_payments'))::int AS tables,
+                   (SELECT count(*) FROM pg_indexes WHERE indexname LIKE 'trek_%_idx')::int AS indexes`,
+    expect: "(expect 2 tables, 6 indexes)",
+  },
 } as const;
 const file = path.join(process.cwd(), "lib/db/migrations", MIGRATIONS[which].file);
 async function main() {
@@ -44,11 +51,11 @@ try {
   const { rows } = await pool.query(MIGRATIONS[which].applied);
   if (rows[0].applied) {
     console.log(`Already applied: ${MIGRATIONS[which].file}. Nothing done.`);
-  } else if (which === "0002") {
+  } else if (which !== "0001") {
     await pool.query(fs.readFileSync(file, "utf8"));
-    const m = MIGRATIONS["0002"];
+    const m = MIGRATIONS[which];
     const check = await pool.query(m.check);
-    console.log(`Applied 0002 to ${isProduction ? "PRODUCTION" : "branch"} ${host(target)}:`, check.rows[0], m.expect);
+    console.log(`Applied ${which} to ${isProduction ? "PRODUCTION" : "branch"} ${host(target)}:`, check.rows[0], m.expect);
   } else {
     await pool.query(fs.readFileSync(file, "utf8")); // the file has its own BEGIN/COMMIT
     const check = await pool.query(

@@ -13,6 +13,7 @@ const sections = [
     body: [
       "When you create an account: your name, college email, phone number, and college (optional).",
       "When you register for a trip: your WhatsApp number, a guardian's contact number, your college registration number, a screenshot of your UPI payment, and a referral or coupon code if you have one.",
+      "When you register for the Annual Himalayan Trek, also: your year and course, date of birth, gender, blood group, your parent or guardian's name, your trekking experience and fitness, any medical conditions, medicines or allergies you tell us about, and the gear you'd like us to arrange.",
       "If you sign in with Google: your name, email address and profile photo from your Google account. We don't get your Google password or anything else in your Google account. If you already have a MysTrip account with the same email, Google signs you into that account.",
       "If you play Last Trip Standing (our New Year contest): your WhatsApp number, and, if you're an MUJ student, your year, branch and college registration number. Your answers and squad results are stored so the game works and the prize draw can be checked. If you claim the Instagram share bonus, the Instagram handle you give us.",
       "If you turn on notifications: a push subscription from your browser (a technical address your browser gives us), so we can send you trip updates. You can turn it off any time in your browser settings.",
@@ -25,6 +26,7 @@ const sections = [
     body: [
       "To create and secure your account, and to confirm your seat on a trip.",
       "Your guardian's number is collected specifically for emergency contact purposes during treks and multi-day trips — we don't use it for anything else.",
+      "Himalayan trek health details are used only to decide whether the trek is safe for you and to look after you on it. MysTrip's admins see them, and we share what's needed with your trek leaders and, in an emergency, with medical staff. The rest is used for permits, stays, tents and gear.",
       "Your WhatsApp number is used to add you to the trip group and send logistics updates (departure times, meeting points, changes).",
       "Last Trip Standing: your squad sees your name and how you played. They never see your WhatsApp number or registration number. Your WhatsApp number is used only to contact you if you win. Your registration number is used only to check that a prize winner is an MUJ student (winners show their college ID), and to make sure each student has one account. If you claim the Instagram share bonus, a MysTrip admin checks the handle you give us.",
       "Payment screenshots are used only to manually verify that a UPI transfer was completed, by a MysTrip admin, before confirming your seat.",

@@ -36,7 +36,7 @@ export default function PushNotificationPrompt() {
   }, [status]);
 
   // Not over the game: it would cover the question and steal a tap from the timer.
-  if (!visible || pathname.startsWith("/play")) return null;
+  if (!visible || pathname.startsWith("/play") || pathname.startsWith("/himalayan-trek")) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));

@@ -622,3 +622,58 @@ export type NewAmbassador     = typeof ambassadors.$inferInsert;
 export type NewReferralClick  = typeof referralClicks.$inferInsert;
 export type NewPayout         = typeof payouts.$inferInsert;
 export type NewPushSubscription = typeof pushSubscriptions.$inferInsert;
+
+// ─── ANNUAL HIMALAYAN TREK ───────────────────────────────────────────────────
+// /himalayan-trek and /admin/trek. Kept apart from `registrations` because it's
+// link-only, asks health questions, and is paid in parts. Constraints (15 seats,
+// no double payments) are in migrations/0003_himalayan_trek.sql.
+
+export const trekRegistrations = pgTable("trek_registrations", {
+  id:             uuid("id").defaultRandom().primaryKey(),
+  trek:           varchar("trek", { length: 40 }).notNull(),
+  userId:         uuid("user_id").references(() => users.id).notNull(),
+  seat:           smallint("seat"), // null = removed by an admin
+  fullName:       varchar("full_name", { length: 100 }).notNull(),
+  whatsapp:       varchar("whatsapp", { length: 20 }).notNull(),
+  registrationNo: varchar("registration_no", { length: 30 }).notNull(),
+  studyYear:      smallint("study_year").notNull(),
+  branch:         varchar("branch", { length: 100 }).notNull(),
+  dateOfBirth:    date("date_of_birth").notNull(),
+  gender:         varchar("gender", { length: 20 }).notNull(),
+  bloodGroup:     varchar("blood_group", { length: 10 }).notNull(),
+  guardianName:   varchar("guardian_name", { length: 100 }).notNull(),
+  guardianPhone:  varchar("guardian_phone", { length: 20 }).notNull(),
+  experience:     varchar("experience", { length: 20 }).notNull(),
+  fitness:        varchar("fitness", { length: 20 }).notNull(),
+  hasCondition:   boolean("has_condition").notNull(),
+  medicalNotes:   text("medical_notes"),
+  allergies:      text("allergies"),
+  healthClearedAt: timestamp("health_cleared_at", { withTimezone: true }),
+  gear:           jsonb("gear").$type<string[]>().notNull().default([]),
+  gearNotes:      text("gear_notes"),
+  termsVersion:   varchar("terms_version", { length: 20 }).notNull(),
+  agreedAt:       timestamp("agreed_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt:      timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  userIdx:   uniqueIndex("trek_reg_user_idx").on(t.trek, t.userId),
+  seatIdx:   uniqueIndex("trek_reg_seat_idx").on(t.trek, t.seat),
+  numberIdx: uniqueIndex("trek_reg_number_idx").on(t.trek, t.registrationNo),
+}));
+
+export const trekPayments = pgTable("trek_payments", {
+  id:             uuid("id").defaultRandom().primaryKey(),
+  registrationId: uuid("registration_id").references(() => trekRegistrations.id).notNull(),
+  kind:           varchar("kind", { length: 10 }).$type<"deposit" | "balance" | "full">().notNull(),
+  amount:         integer("amount").notNull(),
+  status:         varchar("status", { length: 10 }).$type<"pending" | "verified" | "rejected">().notNull().default("pending"),
+  method:         varchar("method", { length: 10 }).$type<"upi" | "manual">().notNull().default("upi"),
+  screenshot:     text("screenshot"), // base64 data URL, compressed in the browser before upload
+  rejectReason:   varchar("reject_reason", { length: 200 }),
+  reviewedBy:     uuid("reviewed_by").references(() => users.id),
+  reviewedAt:     timestamp("reviewed_at", { withTimezone: true }),
+  createdAt:      timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => ({
+  regIdx:     index("trek_pay_reg_idx").on(t.registrationId),
+  firstIdx:   uniqueIndex("trek_pay_first_idx").on(t.registrationId).where(sql`${t.status} <> 'rejected' AND ${t.kind} IN ('deposit', 'full')`),
+  balanceIdx: uniqueIndex("trek_pay_balance_idx").on(t.registrationId).where(sql`${t.status} <> 'rejected' AND ${t.kind} = 'balance'`),
+}));

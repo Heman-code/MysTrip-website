@@ -4,7 +4,7 @@ import ContestAdminCard from "./ContestAdminCard";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Users, Star, BarChart2, CheckCircle, Clock, XCircle, Receipt, Plus, Pencil, MapPin, Check, X } from "lucide-react";
+import { Users, Star, BarChart2, CheckCircle, Clock, XCircle, Receipt, Plus, Pencil, MapPin, Mountain, Check, X } from "lucide-react";
 import TripForm from "./TripForm";
 import PoiForm from "./PoiForm";
 import AmbassadorForm from "./AmbassadorForm";
@@ -375,6 +375,11 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
               <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "#FF6016" }} />
               Contest
             </a>
+            <a href="/admin/trek"
+              className="px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold flex-shrink-0 whitespace-nowrap"
+              style={{ background: "rgba(255,176,1,0.12)", color: "#FFB001", border: "1px solid rgba(255,176,1,0.4)" }}>
+              Himalayan Trek
+            </a>
             {tabs.map((tab, i) => (
               <button
                 key={tab}
@@ -437,6 +442,10 @@ export default function AdminClient({ currentUser, stats, users: initialUsers, p
                 <a href="/admin/game"
                   className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-all">
                   <BarChart2 size={15} className="text-emerald-500" /> Last Trip Standing
+                </a>
+                <a href="/admin/trek"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold border border-gray-200 hover:bg-gray-50 transition-all">
+                  <Mountain size={15} className="text-amber-500" /> Himalayan Trek payments
                 </a>
               </div>
             </div>
