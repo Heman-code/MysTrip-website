@@ -70,17 +70,27 @@ const DAYS: { date: string; title: string; stats: string[]; body: string; night:
 const INCLUDED = [
   "Travel from MUJ to Karchi and back, as a group",
   "All 6 nights: 1 in Rishikesh, 2 at a homestay in Karchi, 3 in tents at Khullara",
-  "Four vegetarian meals a day on the trek: breakfast, lunch, snacks and dinner",
+  "All vegetarian meals from evening tea on 23 January to dinner on 27 January (menu below)",
   "Local trek guide and trek leader",
   "Trekking and forest permits",
   "Microspikes and gaiters for the snow",
 ];
 const NOT_INCLUDED = [
   "Rental gear: shoes, poles, jacket, trek pants and so on",
-  "Meals during the road journeys, and anything extra you order",
+  "Meals on the road and in Rishikesh, and anything extra you order",
   "Room heaters at the stays (paid directly to the host)",
   "Travel insurance, porters, tips and personal expenses",
   "Extra costs forced by snow, landslides, roadblocks or other events outside our control, such as a 4x4 or snow-chain vehicle or an extra night",
+];
+
+// From the trek guide's menu; their Day 1 is the evening we reach Karchi.
+const MEALS = ["Breakfast", "Lunch", "Snacks", "Dinner"];
+const MENU: { date: string; place: string; meals: (string | null)[] }[] = [
+  { date: "Sat 23 Jan", place: "Karchi", meals: [null, null, "Tea and biscuits", "Roti, paneer sabzi, dal tadka, rice, custard"] },
+  { date: "Sun 24 Jan", place: "Trek to Khullara", meals: ["Aloo paratha, achar, chai", "Kadhi chawal, papad", "Chips, soup, chai", "Mixed veg, dal, roti, rice, sewaiyan"] },
+  { date: "Mon 25 Jan", place: "Kuari Pass", meals: ["Upma, daliya, tea or black tea", "Veg pulao, papad, achar", "Chowmein or Maggi, soup, tea", "Roti, baingan bharta, dal, rice, rasgulla"] },
+  { date: "Tue 26 Jan", place: "Summit day", meals: ["Poha, daliya, tea", "Rajma chawal, papad, achar, salad", "Samosa or pakode, tea", "Roti, aloo matar or badi, dal, rice, kheer"] },
+  { date: "Wed 27 Jan", place: "Back to Karchi", meals: ["Aloo jhol, puri, tea", "Lobia dal, rice, papad, achar", "Popcorn, chai", "Roti, bhindi sabzi, dal, rice, phirni"] },
 ];
 
 const PACK: [string, string[]][] = [
@@ -201,6 +211,30 @@ export default function HimalayanTrekPage() {
               Rent it on the spot, or tick what you need in the form below and we&apos;ll arrange it. Either way, the rent is separate from the trek cost.
             </p>
           </div>
+
+          <h2 className={`${h2} mt-16`}>Yes, there&apos;s dessert at base camp</h2>
+          <p className="mt-3 text-gray-700 leading-relaxed max-w-2xl">Hot, vegetarian and made for hungry trekkers. The menu can change a little with weather and supplies.</p>
+          <table className="mt-8 w-full text-left text-sm text-gray-700 block md:table">
+            <thead className="hidden md:table-header-group">
+              <tr>{["Day", ...MEALS].map((m) => <th key={m} scope="col" className="pb-3 pr-5 font-bold text-gray-900">{m}</th>)}</tr>
+            </thead>
+            <tbody className="block md:table-row-group">
+              {MENU.map((d) => (
+                <tr key={d.date} className="block md:table-row border-t border-[#0B1210]/15 py-5 md:py-0">
+                  <th scope="row" className="block md:table-cell md:py-4 md:pr-5 md:w-[17%] align-top font-normal">
+                    <span className="font-bold text-base md:text-sm text-gray-900">{d.date}</span>
+                    <span className="ml-2 md:ml-0 md:block">{d.place}</span>
+                  </th>
+                  {d.meals.map((m, i) => (
+                    <td key={MEALS[i]} className={`${m ? "grid" : "hidden"} grid-cols-[84px_1fr] md:table-cell mt-2 md:mt-0 md:py-4 md:pr-5 align-top leading-relaxed`}>
+                      <span className="md:hidden font-semibold text-gray-900">{MEALS[i]}</span>
+                      <span>{m ?? "On the road"}</span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
           <h2 className={`${h2} mt-16`}>What goes in the bag</h2>
           <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
